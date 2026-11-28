@@ -288,3 +288,32 @@ write('_routes.json',JSON.stringify({version:1,include:['/api/trial','/verify','
 write('_headers','/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n/trial/success\n  X-Robots-Tag: noindex, nofollow\n/trial/success.html\n  X-Robots-Tag: noindex, nofollow\n');
 fs.mkdirSync(path.join(repo,'work'),{recursive:true});fs.writeFileSync(path.join(repo,'work/release-manifest.json'),JSON.stringify(manifest,null,2));
 console.log(JSON.stringify({releaseDirectory:out,pages:Object.keys(pages).length,businessDetailsComplete:detailsReady,protectedFunctions:'unchanged',paidCheckout:false},null,2));
+
+
+ // Trading V16 overlay: retain the original generated legacy routes and functions.
+ const tradingSource=path.join(repo,'fashearn-preview-v16-hero');
+ const tradingPages=['index','strategy-studio','tools','research','software','about'];
+ const tradingAssets=['style.css','tools.js','research.js'];
+ for(const name of tradingAssets)write('trading-v16/'+name,fs.readFileSync(path.join(tradingSource,name)));
+ fs.cpSync(path.join(tradingSource,'assets'),path.join(out,'trading-v16/assets'),{recursive:true});
+ const privacyPath=path.join(out,'privacy/index.html');
+ let existingPrivacy=fs.readFileSync(privacyPath,'utf8');
+ existingPrivacy=existingPrivacy.replace('</main>','<section class="shell legal-copy"><h2>Trading research tools</h2><p>Calculator inputs and selected MT5 reports are processed locally in your browser, not uploaded by the trading tools. Currency selections are session-only. The trading tools do not use advertising trackers or persistent browser storage.</p><p>ICO registration reference: ZC262710.</p></section></main>');
+ write('privacy/index.html',existingPrivacy);
+ for(const name of tradingPages){
+   let html=fs.readFileSync(path.join(tradingSource,name+'.html'),'utf8');
+   html=html.replace(/<meta name="robots" content="noindex,nofollow">/g,'').replace(/<div class="preview">[^<]*<\/div>/g,'');
+   html=html.replace(/href="index.html"/g,'href="/"').replace(/(href|src)="(style\.css|tools\.js|research\.js|assets\/[^"]+)"/g,'$1="/trading-v16/$2"');
+   // Keep header selector compatibility for Strategy Studio; use root-relative destinations.
+   html=html.replace(/href="(strategy-studio|tools|research|software|about)\.html(?=[#"])/g,'href="/$1.html');
+   html=html.replace(/href="\/about.html#privacy"/g,'href="/privacy/"').replace(/href="\/about.html#terms"/g,'href="/about.html#terms"');
+   html=html.replace('This private preview reads selected reports locally and has no server uploads, payments or external connections.','Selected reports are processed locally by the trading tools. No purchases or software downloads are offered.').replace('This private preview processes selected reports in your browser.','The trading tools process selected reports in your browser.').replace('in this preview.','at present.');
+   if(name==='about')html=html.replace(/<section class="section" id="privacy">[\s\S]*?<\/section>/,'<section class="section" id="privacy"><h2>Privacy notice</h2><p>Read our <a href="/privacy/">website privacy notice</a> and <a href="/cookies/">cookie and video information</a>. ICO registration reference: ZC262710.</p></section>');
+   html=html.replace('</footer>',' · <a href="/cookies/">Cookies</a> · <a href="/terms/">General website terms</a>'+legal+'</footer>');
+   html=html.replace('</head>','<link rel="icon" href="/assets/images/favicon.png"><style>header nav a[href="/strategy-studio.html"]{border:1px solid #236657;border-radius:8px;padding:7px 11px;color:var(--mint)}.footer-business-line{font-size:11px;margin-top:12px;overflow-wrap:anywhere}</style></head>');
+   write(name+'.html',html);
+ }
+ const newMap=fs.readFileSync(path.join(tradingSource,'sitemap.launch.xml'),'utf8');
+ const oldMap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
+ const legacy=Array.from(oldMap.matchAll(/<url><loc>([^<]+)<\/loc>.*?<\/url>/g)).filter(m=>m[1]!=='https://fashearn.io/').map(m=>m[0]).join('\n');
+ write('sitemap.xml',newMap.replace('</urlset>',legacy+'\n</urlset>'));
