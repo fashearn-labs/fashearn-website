@@ -1,0 +1,2 @@
+Fashearn Labs V10 private preview
+Extract all files into one folder and double-click index.html. Six pages, six existing tools. No trading journal in this release; V8/V9 remain separate and unchanged. Do not deploy this preview. Currency preferences may not persist under file:// in some browsers.
