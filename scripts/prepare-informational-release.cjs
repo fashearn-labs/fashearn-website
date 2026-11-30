@@ -322,3 +322,31 @@ console.log(JSON.stringify({releaseDirectory:out,pages:Object.keys(pages).length
 
 // Market Intelligence privacy disclosure; preserve all existing notices.
 for(const file of ['privacy/index.html','cookies/index.html']){const p=path.join(out,file);const html=fs.readFileSync(p,'utf8');if(!html.includes('</main>'))throw new Error('Missing legal content '+file);write(file,html.replace('</main>',"<section class=\"shell legal-copy\"><h2>Market Intelligence widgets</h2><p>The Market Intelligence page automatically loads financial widgets hosted by TradingView. According to its widget documentation, these do not set cookies, but TradingView receives the embedding page URL, widget type, displayed symbol and IP address for providing and protecting the service. TradingView describes short-term IP retention for protection against denial-of-service attacks. Links to its news and market pages take you to its own website, where its privacy and cookie arrangements apply. See <a href=\"https://www.tradingview.com/privacy-policy/\">TradingView privacy policy</a> and <a href=\"https://www.tradingview.com/widget-docs/faq/general/\">widget privacy information</a>.</p></section>"+'</main>'));}
+
+// Trading V16 legal-page shell: retain legal text and protected legacy routes,
+// but never send visitors from current legal pages into the retired navigation.
+const currentHome=fs.readFileSync(path.join(out,'index.html'),'utf8');
+const currentHeader=currentHome.match(/<header\b[\s\S]*?<\/header>/)[0].replace(/ aria-current="page"/g,'');
+const currentFooter='<footer>Fashearn Labs · Independent research and software · <a href="/about.html">About &amp; support</a> · <a href="/privacy/">Privacy</a> · <a href="/cookies/">Cookies</a> · <a href="/terms/">Website terms</a>'+legal+'</footer>';
+const legalStyle='<style>main{max-width:900px;padding:32px 24px}.legal-copy{max-width:760px;margin:auto}.legal-copy h1{font-size:clamp(32px,4vw,44px);letter-spacing:-1px}.legal-copy h2{font-size:21px;margin:26px 0 10px}.legal-copy p,.legal-copy li{line-height:1.75}.legal-copy table{width:100%;border-collapse:collapse;margin:16px 0}.legal-copy th,.legal-copy td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}.legal-copy a{overflow-wrap:anywhere}.footer-business-line{font-size:11px;margin-top:12px;overflow-wrap:anywhere}header nav a[href="/strategy-studio.html"]{border:1px solid #236657;border-radius:8px;padding:7px 11px;color:var(--mint)}.skip{position:absolute;left:12px;top:-100px;background:#14232e;padding:10px;z-index:999}.skip:focus{top:10px}</style>';
+for(const [file,title] of [['privacy/index.html','Privacy notice'],['cookies/index.html','Cookies and external content'],['terms/index.html','Website terms']]){
+ const p=path.join(out,file),old=fs.readFileSync(p,'utf8');
+ let body=old.match(/<main\b[\s\S]*?<\/main>/)[0];
+ if(file==='privacy/index.html'){
+   body=body.replace('Last reviewed: 24 October 2026','Last updated: 30 November 2026')
+   .replace('Our website enquiry form asks for your name, company, email address, approximate number of drivers and the carriers your operation uses.','If you use one of our legacy business enquiry forms, it may ask for your name, company, email address and relevant business details such as driver numbers and carriers.')
+   .replace('We use enquiry details to answer your questions, understand your operation and provide the Dashboard follow-up or access arrangements you request.','We use enquiry details to answer your questions and provide the support or follow-up you request, including any legacy business enquiries.');
+ }
+ if(file==='terms/index.html'){
+   body=body.replace('<p>Last reviewed: 24 October 2026</p>','<p>Last updated: 30 November 2026</p>')
+   .replace('<h2>Information and enquiries</h2><p>This is an informational website about Fashearn Labs and Fashearn Labs Route Operations Dashboard v1.1.','<h2>Information and enquiries</h2><p>Fashearn Labs provides independent trading research resources, free analytical tools and information about its software. Legacy business resources may also remain accessible.')
+   .replace('</main>','<section class="section"><div class="legal-copy"><h2>Trading research and market information</h2><p>Market Intelligence displays third-party market information through TradingView widgets. Quotes may be delayed, indicative or unavailable and may differ from your broker. The website does not execute trades or provide personal investment recommendations. Check information independently before making decisions. Trading involves risk of loss; historical results do not predict future performance. Strategy Studio is not yet publicly available.</p><p>Nothing in these terms limits statutory rights or liability where the law does not permit it.</p></div></section></main>');
+ }
+ // Keep the original legal content and canonical metadata; use only current navigation and styling.
+ const head=old.match(/<head>[\s\S]*?<\/head>/)[0]
+   .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/g,'')
+   .replace(/<script\b[^>]*src="\/assets\/site.js"[^>]*><\/script>/g,'')
+   .replace(/<meta property="og:image"[^>]*>/g,'').replace(/<meta name="twitter:image"[^>]*>/g,'')
+   .replace('</head>','<link rel="stylesheet" href="/trading-v16/style.css">'+legalStyle+'</head>');
+ write(file,'<!doctype html><html lang="en-GB">'+head+'<body><a class="skip" href="#main-content">Skip to content</a>'+currentHeader+body+currentFooter+'</body></html>');
+}
