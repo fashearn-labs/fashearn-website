@@ -292,7 +292,7 @@ console.log(JSON.stringify({releaseDirectory:out,pages:Object.keys(pages).length
 
  // Trading V16 overlay: retain the original generated legacy routes and functions.
  const tradingSource=path.join(repo,'fashearn-preview-v16-hero');
- const tradingPages=['index','strategy-studio','tools','research','software','about'];
+ const tradingPages=['index','strategy-studio','tools','research','software','about','market-intelligence'];
  const tradingAssets=['style.css','tools.js','research.js'];
  for(const name of tradingAssets)write('trading-v16/'+name,fs.readFileSync(path.join(tradingSource,name)));
  fs.cpSync(path.join(tradingSource,'assets'),path.join(out,'trading-v16/assets'),{recursive:true});
@@ -303,6 +303,8 @@ console.log(JSON.stringify({releaseDirectory:out,pages:Object.keys(pages).length
  for(const name of tradingPages){
    let html=fs.readFileSync(path.join(tradingSource,name+'.html'),'utf8');
    html=html.replace(/<meta name="robots" content="noindex,nofollow">/g,'').replace(/<div class="preview">[^<]*<\/div>/g,'');
+   if(name!=='market-intelligence') { const link='<a href="market-intelligence.html">Market Intelligence</a>'; const before=html; html=html.replace(/(<a href="index.html"(?: aria-current="page")?>Home<\/a>)/,'$1'+link); if(html===before)throw new Error('Market Intelligence navigation insertion failed: '+name); }
+   html=html.replace(/href="market-intelligence.html"/g,'href="/market-intelligence.html"');
    html=html.replace(/href="index.html"/g,'href="/"').replace(/(href|src)="(style\.css|tools\.js|research\.js|assets\/[^"]+)"/g,'$1="/trading-v16/$2"');
    // Keep header selector compatibility for Strategy Studio; use root-relative destinations.
    html=html.replace(/href="(strategy-studio|tools|research|software|about)\.html(?=[#"])/g,'href="/$1.html');
@@ -317,3 +319,6 @@ console.log(JSON.stringify({releaseDirectory:out,pages:Object.keys(pages).length
  const oldMap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
  const legacy=Array.from(oldMap.matchAll(/<url><loc>([^<]+)<\/loc>.*?<\/url>/g)).filter(m=>m[1]!=='https://fashearn.io/').map(m=>m[0]).join('\n');
  write('sitemap.xml',newMap.replace('</urlset>',legacy+'\n</urlset>'));
+
+// Market Intelligence privacy disclosure; preserve all existing notices.
+for(const file of ['privacy/index.html','cookies/index.html']){const p=path.join(out,file);const html=fs.readFileSync(p,'utf8');if(!html.includes('</main>'))throw new Error('Missing legal content '+file);write(file,html.replace('</main>',"<section class=\"shell legal-copy\"><h2>Market Intelligence widgets</h2><p>The Market Intelligence page automatically loads financial widgets hosted by TradingView. According to its widget documentation, these do not set cookies, but TradingView receives the embedding page URL, widget type, displayed symbol and IP address for providing and protecting the service. TradingView describes short-term IP retention for protection against denial-of-service attacks. Links to its news and market pages take you to its own website, where its privacy and cookie arrangements apply. See <a href=\"https://www.tradingview.com/privacy-policy/\">TradingView privacy policy</a> and <a href=\"https://www.tradingview.com/widget-docs/faq/general/\">widget privacy information</a>.</p></section>"+'</main>'));}

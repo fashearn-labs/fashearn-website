@@ -1,0 +1,31 @@
+name: Market Intelligence release check
+on:
+  push:
+    branches: [release/market-intelligence-20261130]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('dist-release')
+          for name in ['index','strategy-studio','tools','research','software','about','market-intelligence']:
+              html=(root/(name+'.html')).read_text()
+              assert 'href="/market-intelligence.html"' in html, name
+          h=(root/'market-intelligence.html').read_text()
+          assert 'Via TradingView' in h and 'Reload widgets' not in h
+          assert 'PRIVATE FUNCTIONAL' not in h and 'noindex' not in h
+          assert 'OANDA:XAUUSD' in h and "embed('chart','advanced-chart'" in h
+          assert 'Market Intelligence widgets' in (root/'privacy/index.html').read_text()
+          assert 'https://fashearn.io/market-intelligence.html' in (root/'sitemap.xml').read_text()
+          Path('/tmp/market.js').write_text(re.findall(r'<script>([\s\S]*?)</script>',h)[0])
+          print('Market Intelligence release build PASS')
+          PY
+          node --check /tmp/market.js
