@@ -1,0 +1,38 @@
+name: Trading SEO release check
+on:
+  push:
+    branches: [release/trading-seo-20261130]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,xml.etree.ElementTree as ET
+          root=Path('dist-release')
+          names=['index','market-intelligence','strategy-studio','tools','research','software','about']
+          expected={'https://fashearn.io/'} | {'https://fashearn.io/'+n+'.html' for n in names[1:]} | {'https://fashearn.io/'+n+'/' for n in ['privacy','cookies','terms']}
+          actual={x.text for x in ET.parse(root/'sitemap.xml').findall('.//{*}loc')}
+          assert actual==expected,(actual,expected)
+          for n in names:
+              h=(root/(n+'.html')).read_text()
+              assert '<title>' in h and 'name="description"' in h
+              assert 'name="robots" content="noindex' not in h
+              assert 'href="/market-intelligence.html"' in h
+          m=(root/'market-intelligence.html').read_text()
+          assert 'Research financial markets with free online trading charts' in m
+          assert 'Via TradingView' in m
+          assert 'Open free trading charts' in (root/'index.html').read_text()
+          for n in ['privacy','cookies','terms']:
+              assert '/market-intelligence.html' in (root/n/'index.html').read_text()
+          assert (root/'route-operations-dashboard/index.html').exists()
+          Path('/tmp/market.js').write_text(re.findall(r'<script>([\s\S]*?)</script>',m)[0])
+          print('SEO release checks passed')
+          PY
+          node --check /tmp/market.js
