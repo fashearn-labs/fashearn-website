@@ -318,7 +318,8 @@ console.log(JSON.stringify({releaseDirectory:out,pages:Object.keys(pages).length
  const newMap=fs.readFileSync(path.join(tradingSource,'sitemap.launch.xml'),'utf8');
  const oldMap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
  const legacy=Array.from(oldMap.matchAll(/<url><loc>([^<]+)<\/loc>.*?<\/url>/g)).filter(m=>m[1]!=='https://fashearn.io/').map(m=>m[0]).join('\n');
- write('sitemap.xml',newMap.replace('</urlset>',legacy+'\n</urlset>'));
+ // Submit current trading and legal pages only; legacy routes remain accessible.
+ write('sitemap.xml',newMap.replace('</urlset>','  <url><loc>https://fashearn.io/privacy/</loc></url>\n  <url><loc>https://fashearn.io/cookies/</loc></url>\n  <url><loc>https://fashearn.io/terms/</loc></url>\n</urlset>'));
 
 // Market Intelligence privacy disclosure; preserve all existing notices.
 for(const file of ['privacy/index.html','cookies/index.html']){const p=path.join(out,file);const html=fs.readFileSync(p,'utf8');if(!html.includes('</main>'))throw new Error('Missing legal content '+file);write(file,html.replace('</main>',"<section class=\"shell legal-copy\"><h2>Market Intelligence widgets</h2><p>The Market Intelligence page automatically loads financial widgets hosted by TradingView. According to its widget documentation, these do not set cookies, but TradingView receives the embedding page URL, widget type, displayed symbol and IP address for providing and protecting the service. TradingView describes short-term IP retention for protection against denial-of-service attacks. Links to its news and market pages take you to its own website, where its privacy and cookie arrangements apply. See <a href=\"https://www.tradingview.com/privacy-policy/\">TradingView privacy policy</a> and <a href=\"https://www.tradingview.com/widget-docs/faq/general/\">widget privacy information</a>.</p></section>"+'</main>'));}
