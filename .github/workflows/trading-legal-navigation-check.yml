@@ -1,0 +1,45 @@
+name: Trading legal navigation check
+on:
+  push:
+    branches: [fix/trading-legal-navigation-20261130]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urlparse
+          root=Path('dist-release')
+          names=['index','market-intelligence','strategy-studio','tools','research','software','about']
+          legal=['privacy','cookies','terms']
+          allowed={'/','/index.html'} | {'/'+n+'.html' for n in names} | {'/'+n+'/' for n in legal}
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':
+                      href=dict(attrs).get('href','')
+                      self.links.append(href)
+          for file in [n+'.html' for n in names]+[n+'/index.html' for n in legal]:
+              h=(root/file).read_text()
+              p=Links();p.feed(h)
+              for link in p.links:
+                  u=urlparse(link)
+                  if u.scheme in ('mailto','tel') or (u.netloc and u.netloc not in ('fashearn.io','www.fashearn.io')) or not u.path: continue
+                  assert u.path in allowed,(file,link)
+              for n in names[1:]:
+                  assert '/'+n+'.html' in p.links,(file,n)
+              assert '/privacy/' in p.links and '/terms/' in p.links
+          assert 'Market Intelligence widgets' in (root/'privacy/index.html').read_text()
+          assert 'Market Intelligence widgets' in (root/'cookies/index.html').read_text()
+          assert 'Via TradingView' in (root/'market-intelligence.html').read_text()
+          print('PASS: all 10 current pages link only to current site routes or external providers')
+          PY
