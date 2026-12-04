@@ -351,3 +351,36 @@ for(const [file,title] of [['privacy/index.html','Privacy notice'],['cookies/ind
    .replace('</head>','<link rel="stylesheet" href="/trading-v16/style.css">'+legalStyle+'</head>');
  write(file,'<!doctype html><html lang="en-GB">'+head+'<body><a class="skip" href="#main-content">Skip to content</a>'+currentHeader+body+currentFooter+'</body></html>');
 }
+
+
+// Strategy Studio release preparation: independent app-specific notices,
+// with existing website notices, legacy routes and protected functions preserved.
+const appPolicies=[
+ ['strategy-studio-privacy.html','Strategy Studio privacy notice','How Strategy Studio handles recordings, transcripts, local research and optional online services.'],
+ ['strategy-studio-terms.html','Strategy Studio software terms','Responsible use and software terms for independent trading education and research.']
+];
+const appPolicyLinks='<a href="/strategy-studio-privacy.html">Strategy Studio privacy notice</a> · <a href="/strategy-studio-terms.html">Strategy Studio software terms</a>';
+for(const [file,title,description] of appPolicies){
+ const source=fs.readFileSync(path.join(tradingSource,file.replace('.html','.md')),'utf8');
+ const body=md(source);
+ const head='<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+' | Fashearn Labs</title><meta name="description" content="'+escape(description)+'"><link rel="canonical" href="https://fashearn.io/'+file+'"><link rel="icon" href="/assets/images/favicon.png"><link rel="stylesheet" href="/trading-v16/style.css">'+legalStyle+'</head>';
+ write(file,'<!doctype html><html lang="en-GB">'+head+'<body><a class="skip" href="#main-content">Skip to content</a>'+currentHeader+'<main id="main-content"><article class="legal-copy"><h1>'+escape(title)+'</h1><p>Public edition · Pre-release information</p>'+body+'<p>'+appPolicyLinks+'</p></article></main>'+currentFooter+'</body></html>');
+}
+for(const [file,heading,copy] of [
+ ['privacy/index.html','Strategy Studio desktop application','The separate application privacy notice explains local processing of educational recordings, transcripts, chart evidence, optional online imports and user-controlled external AI sharing.'],
+ ['terms/index.html','Strategy Studio desktop application','Strategy Studio is intended for learning from trading courses, tutorials and recorded analysis. The separate software terms explain responsible use, permissions and research limitations.']
+]){
+ const original=fs.readFileSync(path.join(out,file),'utf8');
+ if(!original.includes('</main>'))throw new Error('Missing legal page main: '+file);
+ write(file,original.replace('</main>','<section class="section"><div class="legal-copy"><h2>'+heading+'</h2><p>'+copy+'</p><p>'+appPolicyLinks+'</p></div></section></main>'));
+}
+const studioPath='strategy-studio.html';
+let studioPage=fs.readFileSync(path.join(out,studioPath),'utf8');
+const oldIntro='Any market. Any timeframe. Your strategy. Turn trading tutorials, market commentary and chart demonstrations into evidence-led research. Capture what was said, what was shown and when it happened — then explore the strategy with your preferred AI assistant.';
+if(!studioPage.includes(oldIntro))throw new Error('Product introduction changed; review required');
+studioPage=studioPage.replace(oldIntro,'Any market. Any timeframe. Your strategy. Learn from trading courses, tutorials, webinars and recorded market analysis. Turn spoken explanations into timestamped transcripts where needed, capture the relevant charts and graphs, and explore the tutor’s strategy with your preferred AI assistant.');
+studioPage=studioPage.replace('Use material you own or have permission to process, respecting applicable rights and platform terms.','Use supported local and online recordings you have the necessary rights or lawful authority to access, download and process, respecting applicable laws and platform terms. Source availability varies.');
+studioPage=studioPage.replace('</main>','<section class="section"><h2>Responsible use and privacy</h2><p>Strategy Studio is an independent learning and research tool. It does not supply third-party recordings or grant permission to download them. '+appPolicyLinks+'</p></section></main>');
+write(studioPath,studioPage);
+const policySitemap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
+write('sitemap.xml',policySitemap.replace('</urlset>',appPolicies.map(([file])=>'  <url><loc>https://fashearn.io/'+file+'</loc></url>').join('\n')+'\n</urlset>'));
