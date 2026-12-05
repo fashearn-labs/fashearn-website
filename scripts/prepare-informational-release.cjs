@@ -427,3 +427,31 @@ for(const file of ['privacy/index.html','cookies/index.html']){
 const releaseMap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
 write('sitemap.xml',releaseMap.replace('</urlset>','  <url><loc>https://fashearn.io/'+tutorialPath+'</loc><lastmod>2026-12-05</lastmod></url>\n</urlset>'));
 // Preserve legacy business routes; never blanket-redirect them to unrelated trading pages.
+
+
+// Public launch overlay. Merge ONLY after the owner publishes and the Store listing is available.
+const storeURL='https://apps.microsoft.com/detail/9N9ZDQQ6VQWB';
+const liveStatus='Available free on the Microsoft Store for Windows.';
+const storeButton='<a class="primary" href="'+storeURL+'">Get Strategy Studio free</a>';
+for(const file of ['index.html','strategy-studio.html','software.html','about.html','research.html','tools.html','market-intelligence.html',tutorialPath,'terms/index.html','strategy-studio-privacy.html','strategy-studio-terms.html']){
+ let html=fs.readFileSync(path.join(out,file),'utf8');
+ html=html.replaceAll(releaseStatus,liveStatus)
+ .replaceAll('Microsoft Store certification passed; publication pending.',liveStatus)
+ .replaceAll('Strategy Studio for Windows has passed Microsoft Store certification.','Strategy Studio for Windows is available free on the Microsoft Store.')
+ .replaceAll('Strategy Studio, certified for the Microsoft Store,','Strategy Studio, available on the Microsoft Store,')
+ .replaceAll('The Windows edition has passed Microsoft Store certification. Publication is pending; no public download is available yet.',liveStatus)
+ .replaceAll('The application has passed Microsoft Store certification and is awaiting publication.',liveStatus)
+ .replaceAll('Strategy Studio has passed Microsoft Store certification; no public download or purchase is offered yet.','Strategy Studio is available free through the Microsoft Store.')
+ .replaceAll(' No public download is available yet.','')
+ .replaceAll('Strategy Studio is not yet publicly available.','Strategy Studio is available free through the Microsoft Store.')
+ .replaceAll('No purchases or software downloads are offered.','Software downloads are provided through the Microsoft Store; no purchases are processed on this website.')
+ .replaceAll('Public edition · Pre-release information','Windows public edition')
+ .replaceAll('A demonstration is planned.','');
+ if(['index.html','strategy-studio.html','software.html'].includes(file)){
+   const marker='<strong>'+liveStatus+'</strong></p>';
+   if(!html.includes(marker))throw new Error('Launch status missing: '+file);
+   html=html.replace(marker,marker+storeButton);
+ }
+ if(file===tutorialPath)html=html.replace('<a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a>',storeButton+' <a href="/strategy-studio.html">Explore Strategy Studio</a>');
+ write(file,html);
+}
