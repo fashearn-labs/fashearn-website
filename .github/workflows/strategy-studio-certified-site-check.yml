@@ -1,0 +1,41 @@
+name: Strategy Studio certified website preview check
+on:
+  push:
+    branches: [release/strategy-studio-certified-20261205]
+    paths: [.github/workflows/strategy-studio-certified-site-check.yml, scripts/prepare-informational-release.cjs]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          root=Path('dist-release')
+          article='turn-trading-tutorial-into-strategy.html'
+          for f in ['index.html','strategy-studio.html','software.html',article]:
+              h=(root/f).read_text()
+              assert 'Microsoft Store certification' in h, f
+              assert 'publication' in h, f
+              assert 'noindex,nofollow' not in h, f
+              assert 'PRIVATE CONCEPT' not in h, f
+              assert 'apps.microsoft.com/detail/' not in h, f
+          assert 'Coming soon</strong>' not in (root/'strategy-studio.html').read_text()
+          for f in ['index.html','strategy-studio.html','software.html','research.html']:
+              assert '/'+article in (root/f).read_text(),f
+          assert ('https://fashearn.io/'+article) in (root/article).read_text()
+          urls=[n.text for n in ET.parse(root/'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+          assert 'https://fashearn.io/'+article in urls
+          for f in ['privacy/index.html','cookies/index.html']:
+              h=(root/f).read_text()
+              assert 'Cloudflare Web Analytics' in h
+              assert 'Market Intelligence widgets' in h
+          for f in ['strategy-studio-privacy.html','strategy-studio-terms.html']:
+              assert (root/f).is_file()
+          print('PASS: certification status, tutorial, sitemap, privacy disclosure and existing protected build')
+          PY
