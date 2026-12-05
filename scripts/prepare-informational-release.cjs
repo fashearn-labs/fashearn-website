@@ -384,3 +384,46 @@ studioPage=studioPage.replace('</main>','<section class="section"><h2>Responsibl
 write(studioPath,studioPage);
 const policySitemap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
 write('sitemap.xml',policySitemap.replace('</urlset>',appPolicies.map(([file])=>'  <url><loc>https://fashearn.io/'+file+'</loc></url>').join('\n')+'\n</urlset>'));
+
+
+// 5 December: certified Store release, still under the owner's publishing hold.
+const releaseStatus='Microsoft Store certification passed. Free Windows edition awaiting publication.';
+const tutorialPath='turn-trading-tutorial-into-strategy.html';
+const tutorialLink='<a href="/'+tutorialPath+'">How to turn a trading tutorial into a testable strategy</a>';
+for(const file of ['index.html','strategy-studio.html','software.html','about.html','research.html','tools.html','market-intelligence.html']){
+ let html=fs.readFileSync(path.join(out,file),'utf8');
+ html=html.replace(/Strategy Studio for Windows is coming soon\./g,'Strategy Studio for Windows has passed Microsoft Store certification.')
+ .replace(/Strategy Studio is coming soon\./g,releaseStatus)
+ .replace(/Public edition coming soon\./g,'Microsoft Store certification passed; publication pending.')
+ .replace(/<strong>Coming soon<\/strong> · Private Windows installer and AI-assisted research workflow tested\. Final public release preparations are underway\. No purchase or download available yet\./g,'<strong>'+releaseStatus+'</strong> No public download is available yet.')
+ .replace(/Strategy Studio, coming soon,/g,'Strategy Studio, certified for the Microsoft Store,')
+ .replace(/A separate public Windows edition is under review\. There is no public download, purchase or release date at present\./g,'The Windows edition has passed Microsoft Store certification. Publication is pending; no public download is available yet.')
+ .replace(/Public edition under consideration\./g,'Microsoft Store certification passed; publication pending.')
+ .replace(/Public edition under preparation\./g,'Microsoft Store certification passed; publication pending.')
+ .replace(/Strategy Studio is coming soon; no software purchase, licence or download is offered at this stage\./g,'Strategy Studio has passed Microsoft Store certification; no public download or purchase is offered yet.')
+ .replace(/Strategy Studio is being developed to help/g,'Strategy Studio is designed to help');
+ if(file==='index.html'||file==='strategy-studio.html'||file==='software.html'){
+   const intro='<section class="section" aria-label="Release status"><h2>Strategy Studio — Windows edition</h2><p><strong>'+releaseStatus+'</strong></p><p>Turn authorised trading courses, tutorials and recorded analysis into timestamped transcripts and original chart evidence. Internet access is needed to set up the speech recognition runtime and download models. No paid AI subscription is required by Strategy Studio.</p><p>'+tutorialLink+'</p></section>';
+   if(!html.includes('</main>'))throw new Error('Missing page main: '+file);
+   if(file==='index.html'){
+     const cta='<a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a>';
+     if(!html.includes(cta))throw new Error('Homepage product link missing');
+     html=html.replace(cta,'<p class="note"><strong>'+releaseStatus+'</strong></p>'+cta);
+   }
+   html=html.replace('</main>',intro+'</main>');
+ }
+ if(file==='research.html')html=html.replace('</main>','<section class="section"><h2>Trading research guide</h2><p>'+tutorialLink+'</p></section></main>');
+ write(file,html);
+}
+const articleTitle='How to turn a trading tutorial into a testable strategy';
+const articleDesc='A practical four-step workflow for preserving spoken trading rules and original chart evidence, checking uncertainty and planning an independent test.';
+const articleHead='<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+articleTitle+' | Fashearn Labs</title><meta name="description" content="'+articleDesc+'"><link rel="canonical" href="https://fashearn.io/'+tutorialPath+'"><link rel="icon" href="/assets/images/favicon.png"><link rel="stylesheet" href="/trading-v16/style.css">'+legalStyle+'</head>';
+const articleBody='<article class="legal-copy"><h1>'+articleTitle+'</h1><p>A trading tutorial can contain an interesting idea without specifying every rule needed to test it. Keep the evidence separate from your interpretation.</p><h2>1. Preserve the explanation</h2><p>Choose an authorised recording or course. Create a timestamped transcript of the spoken explanation, then note where the tutor describes a setup, entry, exit or invalidation. Review unclear speech against the recording.</p><h2>2. Capture the matching chart</h2><p>Keep the original chart frames around each important timestamp. Record the instrument, timeframe and visible price context where available. Do not infer unreadable values or treat a later chart as evidence of what was known earlier.</p><h2>3. Separate stated rules from assumptions</h2><p>For an illustrative breakout-and-retest setup, ask whether the tutor defines the breakout level, how a retest is recognised, the entry trigger, stop placement and exit condition. Mark missing rules as unknown instead of inventing them. If using an AI assistant, ask it to cite the transcript times and chart frames for each proposed rule.</p><h2>4. Plan an independent test</h2><p>Define the rules before reviewing outcomes. Use historical data appropriate to the instrument, account for spread, fees and slippage, and reserve unseen data to check whether results generalise. A few selected examples or a successful backtest do not demonstrate a lasting edge.</p><h2>How Strategy Studio helps</h2><p>Strategy Studio for Windows brings transcription, original chart evidence and an exportable research package into one guided workflow. Use supported recordings that you have lawful authority to process. Review the evidence with your preferred AI assistant; nothing is automatically uploaded to an external AI assistant. The application has passed Microsoft Store certification and is awaiting publication.</p><p><a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a> <a href="/research.html">Research and analysis tools</a></p><p>Independent educational information, not a trading recommendation.</p></article>';
+write(tutorialPath,'<!doctype html><html lang="en-GB">'+articleHead+'<body><a class="skip" href="#main-content">Skip to content</a>'+currentHeader+'<main id="main-content">'+articleBody+'</main>'+currentFooter+'</body></html>');
+const analyticsText='<section class="section"><div class="legal-copy"><h2>Website analytics</h2><p>We use Cloudflare Web Analytics to understand website visits, referring websites, page popularity, approximate country, browser and performance. Cloudflare describes this service as privacy-first and does not use cookies or local storage for analytics. Browser-based measurements are sent to Cloudflare for aggregated reporting. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a> and <a href="https://developers.cloudflare.com/web-analytics/">Web Analytics information</a>. These measurements are separate from locally processed Strategy Studio research files.</p></div></section>';
+for(const file of ['privacy/index.html','cookies/index.html']){
+ const html=fs.readFileSync(path.join(out,file),'utf8');write(file,html.replace('</main>',analyticsText+'</main>'));
+}
+const releaseMap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
+write('sitemap.xml',releaseMap.replace('</urlset>','  <url><loc>https://fashearn.io/'+tutorialPath+'</loc><lastmod>2026-12-05</lastmod></url>\n</urlset>'));
+// Preserve legacy business routes; never blanket-redirect them to unrelated trading pages.
