@@ -395,14 +395,21 @@ for(const file of ['index.html','strategy-studio.html','software.html','about.ht
  html=html.replace(/Strategy Studio for Windows is coming soon\./g,'Strategy Studio for Windows has passed Microsoft Store certification.')
  .replace(/Strategy Studio is coming soon\./g,releaseStatus)
  .replace(/Public edition coming soon\./g,'Microsoft Store certification passed; publication pending.')
- .replace(/Coming soon · Private Windows installer and AI-assisted research workflow tested\. Final public release preparations are underway\. No purchase or download available yet\./g,releaseStatus+' No public download is available yet.')
+ .replace(/<strong>Coming soon<\/strong> · Private Windows installer and AI-assisted research workflow tested\. Final public release preparations are underway\. No purchase or download available yet\./g,'<strong>'+releaseStatus+'</strong> No public download is available yet.')
  .replace(/Strategy Studio, coming soon,/g,'Strategy Studio, certified for the Microsoft Store,')
  .replace(/A separate public Windows edition is under review\. There is no public download, purchase or release date at present\./g,'The Windows edition has passed Microsoft Store certification. Publication is pending; no public download is available yet.')
  .replace(/Public edition under consideration\./g,'Microsoft Store certification passed; publication pending.')
+ .replace(/Public edition under preparation\./g,'Microsoft Store certification passed; publication pending.')
+ .replace(/Strategy Studio is coming soon; no software purchase, licence or download is offered at this stage\./g,'Strategy Studio has passed Microsoft Store certification; no public download or purchase is offered yet.')
  .replace(/Strategy Studio is being developed to help/g,'Strategy Studio is designed to help');
  if(file==='index.html'||file==='strategy-studio.html'||file==='software.html'){
    const intro='<section class="section" aria-label="Release status"><h2>Strategy Studio — Windows edition</h2><p><strong>'+releaseStatus+'</strong></p><p>Turn authorised trading courses, tutorials and recorded analysis into timestamped transcripts and original chart evidence. Internet access is needed to set up the speech recognition runtime and download models. No paid AI subscription is required by Strategy Studio.</p><p>'+tutorialLink+'</p></section>';
    if(!html.includes('</main>'))throw new Error('Missing page main: '+file);
+   if(file==='index.html'){
+     const cta='<a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a>';
+     if(!html.includes(cta))throw new Error('Homepage product link missing');
+     html=html.replace(cta,'<p class="note"><strong>'+releaseStatus+'</strong></p>'+cta);
+   }
    html=html.replace('</main>',intro+'</main>');
  }
  if(file==='research.html')html=html.replace('</main>','<section class="section"><h2>Trading research guide</h2><p>'+tutorialLink+'</p></section></main>');
