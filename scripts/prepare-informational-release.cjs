@@ -457,19 +457,31 @@ for(const file of ['index.html','strategy-studio.html','software.html','about.ht
 }
 
 
-// Temporary customer protection while the 1.0.1.0 Store update is certified.
-// Remove this overlay only after verifying the actual updated Store installation.
-const maintenanceNotice='Downloads temporarily paused while we resolve a startup issue. A corrective update has been submitted to Microsoft.';
-const maintenanceMeta='Strategy Studio for Windows: downloads temporarily paused pending a startup correction.';
-for(const file of ['index.html','strategy-studio.html','software.html','about.html','research.html','tools.html','market-intelligence.html',tutorialPath,'terms/index.html','strategy-studio-privacy.html','strategy-studio-terms.html']){
+
+// 5 December: owner verified the corrected Store app opens and authorized download restoration.
+// Full workflow case-study acceptance remains in progress.
+const testedPath='tested-strategies.html';
+const casePath='tested-strategies/001-gold-golden-cross.html';
+const testedLink='<a href="/'+testedPath+'">Tested Strategies</a>';
+const caseLink='<a href="/'+casePath+'">001 · Gold futures — 50/200 SMA crossover</a>';
+const researchHeader=currentHeader.replace('</nav>',testedLink+'</nav>');
+if(researchHeader===currentHeader)throw Error('Research navigation insertion failed');
+const researchPage=(file,title,description,body)=>{
+ const head='<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+' | Fashearn Labs</title><meta name="description" content="'+escape(description)+'"><link rel="canonical" href="https://fashearn.io/'+file+'"><link rel="icon" href="/assets/images/favicon.png"><link rel="stylesheet" href="/trading-v16/style.css">'+legalStyle+'</head>';
+ write(file,'<!doctype html><html lang="en-GB">'+head+'<body><a class="skip" href="#main-content">Skip to content</a>'+researchHeader+'<main id="main-content">'+body+'</main>'+currentFooter+'</body></html>');
+};
+researchPage(testedPath,'Tested Strategies — independent trading research','Independent investigations of trading strategies, reported claims, documented test conditions and actual results.',
+'<section class="page-intro"><div class="eyebrow">STRATEGY STUDIO · INDEPENDENT RESEARCH</div><h1>Tested Strategies</h1><p>Don’t just watch trading strategies. Investigate them.</p><p>We examine published trading ideas and our own research using documented rules, market data and reproducible tests. Our aim is to publish two or three investigations a week when the evidence is ready.</p><a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a></section><section class="section"><h2>Research investigations</h2><div class="studio-grid"><article class="card"><div class="eyebrow">CASE 001 · RESEARCH IN PROGRESS</div><h3>'+caseLink+'</h3><p>Source: CodeTrading. A published gold futures moving-average strategy, with reported backtest results to investigate. No independent result yet.</p></article></div></section><section class="section"><h2>Our research standard</h2><p>Each investigation will identify the original source, distinguish the presenter’s stated rules from our assumptions, record the instrument, period, data source and costs, and report both favourable and unfavourable outcomes. Where possible, we will compare strategies using equivalent conditions and separate backtests from forward demo results. Missing data and incomplete rules remain explicitly unresolved.</p><p>We assess the evidence, not the person. We welcome corrections and will update findings transparently. Published research is educational, not a recommendation to trade. Past performance does not guarantee future results.</p><p><a href="/turn-trading-tutorial-into-strategy.html">Read our research workflow</a> · <a href="/about.html">Contact and corrections</a></p></section>');
+researchPage(casePath,'Case 001 — Gold futures 50/200 SMA crossover','Research in progress: independent investigation of a published gold futures moving-average strategy.',
+'<article class="legal-copy"><p><a href="/tested-strategies.html">← All investigations</a></p><div class="eyebrow">CASE 001 · RESEARCH IN PROGRESS</div><h1>Gold futures — 50/200 SMA crossover</h1><p>Opened 5 December 2026. No independent backtest results are available yet.</p><h2>Original source</h2><p>CodeTrading, <a href="https://www.youtube.com/watch?v=6l2irMURKzQ">I Tested 5 AI Trading Models. A Simple Rule Beat Them All</a>, published 16 October 2026. The following details are attributed to the video’s published description, not yet verified against a Strategy Studio evidence package.</p><h2>Published rules</h2><p>Gold futures (GC), hourly bars, long only. Enter when the 50-period simple moving average crosses above the 200-period average; exit on the reverse crossover. No stop-loss or take-profit rule is specified.</p><h2>Reported results — not our findings</h2><p>The source describes a test from October 2023 to October 2026, starting at $10,000, with modeled fees. It reports a 67.1% return, 51 trades, 45.1% winning trades, a 2.23 profit factor and a 25% maximum drawdown.</p><h2>Independent test plan</h2><p>Review the source rules and identify sizing, execution, contract rollover, cost and data assumptions. Obtain appropriate GC historical data; spot gold XAU/USD is a different instrument and must be labeled as a separate comparison. Freeze the rules before testing and report the actual coverage, assumptions and limitations. Compare to a suitable baseline and our own research only under equivalent conditions.</p><h2>Our findings</h2><p>Pending. No strategy performance, replication success, or conclusion about the presenter has been established.</p><h2>Evidence and corrections</h2><p>Strategy Studio evidence and our test methodology will be documented when available. We will use original charts and analysis, with source references and any necessary permissions for reproduced material. Research is educational and does not constitute a recommendation to trade.</p><p><a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a></p></article>');
+for(const file of ['index.html','strategy-studio.html','software.html','about.html','research.html','tools.html','market-intelligence.html',tutorialPath,'privacy/index.html','cookies/index.html','terms/index.html','strategy-studio-privacy.html','strategy-studio-terms.html']){
  let html=fs.readFileSync(path.join(out,file),'utf8');
- html=html.replaceAll(storeButton,'')
- .replaceAll(liveStatus,maintenanceNotice)
- .replaceAll('Strategy Studio for Windows is available free on the Microsoft Store.',maintenanceMeta)
- .replaceAll('Strategy Studio, available on the Microsoft Store,','Strategy Studio,')
- .replaceAll('Strategy Studio is available free through the Microsoft Store.',maintenanceNotice)
- .replaceAll('Software downloads are provided through the Microsoft Store; no purchases are processed on this website.','Strategy Studio download links are temporarily disabled; no purchases are processed on this website.');
- if(file===tutorialPath)html=html.replace('<a href="/strategy-studio.html">Explore Strategy Studio</a>','<a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a>');
- if(html.includes(storeURL))throw new Error('Store download link remains: '+file);
+ if(!html.includes('</nav>'))throw Error('Missing page navigation: '+file);
+ html=html.replace('</nav>',testedLink+'</nav>');
+ if(['index.html','research.html','strategy-studio.html'].includes(file)){
+  html=html.replace('</main>','<section class="section"><h2>Tested Strategies</h2><p>Follow our independent investigations of trading ideas, published claims and our own strategies. See the evidence and actual findings as each investigation is completed.</p><p><a href="/tested-strategies.html">Explore Tested Strategies →</a></p></section></main>');
+ }
  write(file,html);
 }
+const testedMap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
+write('sitemap.xml',testedMap.replace('</urlset>',[testedPath,casePath].map(f=>'  <url><loc>https://fashearn.io/'+f+'</loc><lastmod>2026-12-05</lastmod></url>').join('\n')+'\n</urlset>'));
