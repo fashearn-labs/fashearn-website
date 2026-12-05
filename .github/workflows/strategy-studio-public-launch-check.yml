@@ -1,0 +1,30 @@
+name: Strategy Studio public launch preview check
+on:
+  push:
+    branches: [release/strategy-studio-public-launch-20261205]
+    paths: [.github/workflows/strategy-studio-public-launch-check.yml, scripts/prepare-informational-release.cjs]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist-release')
+          for f in ['index.html','strategy-studio.html','software.html','turn-trading-tutorial-into-strategy.html']:
+              h=(root/f).read_text()
+              assert 'https://apps.microsoft.com/detail/9N9ZDQQ6VQWB' in h,f
+              assert 'Get Strategy Studio free' in h,f
+              assert 'awaiting publication' not in h,f
+              assert 'publication pending' not in h,f
+              assert 'no public download' not in h.lower(),f
+          for f in ['strategy-studio-privacy.html','strategy-studio-terms.html']:
+              assert (root/f).is_file()
+          assert 'Cloudflare Web Analytics' in (root/'privacy/index.html').read_text()
+          print('PASS: launch copy and Store links; existing policies and analytics disclosure preserved')
+          PY
