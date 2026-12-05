@@ -1,0 +1,30 @@
+name: Strategy Studio temporary download hold
+on:
+  push:
+    branches: [release/strategy-studio-maintenance-20261205]
+    paths: [.github/workflows/strategy-studio-maintenance-check.yml, scripts/prepare-informational-release.cjs]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist-release')
+          for f in ['index.html','strategy-studio.html','software.html','turn-trading-tutorial-into-strategy.html']:
+              h=(root/f).read_text()
+              assert 'Downloads temporarily paused' in h,f
+              assert 'Get Strategy Studio free' not in h,f
+              assert 'Available free on the Microsoft Store' not in h,f
+          for f in root.rglob('*.html'):
+              assert '9N9ZDQQ6VQWB'.lower() not in f.read_text().lower(),f
+          for f in ['strategy-studio-privacy.html','strategy-studio-terms.html','market-intelligence.html','tools.html','research.html','turn-trading-tutorial-into-strategy.html']:
+              assert (root/f).is_file(),f
+          assert 'Cloudflare Web Analytics' in (root/'privacy/index.html').read_text()
+          print('PASS: all Store links removed; notice present; existing website content preserved')
+          PY
