@@ -11,3 +11,6 @@ Applies to new releases and updates where relevant. This is documentation only; 
 - Record evidence and incidents; no unnecessary rebuilds, unrelated changes or new expenditure.
 
 Microsoft documentation: https://learn.microsoft.com/windows/apps/publish/package-flights and https://learn.microsoft.com/windows/apps/publish/beta-testing-and-targeted-distribution.
+
+## Proportionate development
+Release checks protect customers; they do not prevent useful development or experimentation. Distinguish actual applicable requirements and demonstrated defects from optional improvements and speculative risks. Do not invent blockers or demand unnecessary repeated testing. Reuse valid evidence, scale checks to the change, and use clean VMs and certification tooling where appropriate and available. Keep development moving within approved scope while respecting genuine legal, marketplace, security, privacy and customer acceptance requirements. No extra spending or unrelated system changes without approval.
