@@ -1,0 +1,30 @@
+name: Media maintenance website check
+on:
+  push:
+    branches: [release/media-maintenance-20261205]
+    paths: [.github/workflows/media-maintenance-check.yml, scripts/prepare-informational-release.cjs]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist-release')
+          for f in ['index.html','strategy-studio.html','software.html','turn-trading-tutorial-into-strategy.html']:
+              h=(root/f).read_text()
+              assert 'Downloads temporarily paused' in h,f
+              assert 'Get Strategy Studio free' not in h,f
+          for f in root.rglob('*.html'):
+              assert '9n9zdqq6vqwb' not in f.read_text().lower(),f
+          for f in ['tested-strategies.html','tested-strategies/001-gold-golden-cross.html','strategy-studio-privacy.html','strategy-studio-terms.html','tools.html','market-intelligence.html']:
+              assert (root/f).is_file(),f
+          assert 'RESEARCH IN PROGRESS' in (root/'tested-strategies.html').read_text()
+          assert 'Cloudflare Web Analytics' in (root/'privacy/index.html').read_text()
+          print('PASS: Store links removed, research and website functionality preserved')
+          PY
