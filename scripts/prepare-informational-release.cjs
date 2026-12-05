@@ -455,3 +455,21 @@ for(const file of ['index.html','strategy-studio.html','software.html','about.ht
  if(file===tutorialPath)html=html.replace('<a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a>',storeButton+' <a href="/strategy-studio.html">Explore Strategy Studio</a>');
  write(file,html);
 }
+
+
+// Temporary customer protection while the 1.0.1.0 Store update is certified.
+// Remove this overlay only after verifying the actual updated Store installation.
+const maintenanceNotice='Downloads temporarily paused while we resolve a startup issue. A corrective update has been submitted to Microsoft.';
+const maintenanceMeta='Strategy Studio for Windows: downloads temporarily paused pending a startup correction.';
+for(const file of ['index.html','strategy-studio.html','software.html','about.html','research.html','tools.html','market-intelligence.html',tutorialPath,'terms/index.html','strategy-studio-privacy.html','strategy-studio-terms.html']){
+ let html=fs.readFileSync(path.join(out,file),'utf8');
+ html=html.replaceAll(storeButton,'')
+ .replaceAll(liveStatus,maintenanceNotice)
+ .replaceAll('Strategy Studio for Windows is available free on the Microsoft Store.',maintenanceMeta)
+ .replaceAll('Strategy Studio, available on the Microsoft Store,','Strategy Studio,')
+ .replaceAll('Strategy Studio is available free through the Microsoft Store.',maintenanceNotice)
+ .replaceAll('Software downloads are provided through the Microsoft Store; no purchases are processed on this website.','Strategy Studio download links are temporarily disabled; no purchases are processed on this website.');
+ if(file===tutorialPath)html=html.replace('<a href="/strategy-studio.html">Explore Strategy Studio</a>','<a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a>');
+ if(html.includes(storeURL))throw new Error('Store download link remains: '+file);
+ write(file,html);
+}
