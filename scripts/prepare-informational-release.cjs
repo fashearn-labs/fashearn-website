@@ -494,3 +494,23 @@ for(const file of ['index.html','strategy-studio.html','software.html',tutorialP
  if(!html.includes(storeButton))throw Error('Missing official Store button: '+file);
  if(html.includes('Downloads temporarily paused'))throw Error('Stale maintenance notice: '+file);
 }
+
+// 7 December: owner-published official launch video. No YouTube requests before a visitor chooses to load it.
+write('assets/studio-demo.js',"document.addEventListener('DOMContentLoaded',()=>{const button=document.getElementById('studio-video-load'),region=document.getElementById('studio-video-frame');if(!button||!region)return;let frame=null;button.addEventListener('click',()=>{if(frame){frame.remove();frame=null;button.textContent='Load YouTube video';return;}frame=document.createElement('iframe');frame.title='Strategy Studio official demonstration';frame.src='https://www.youtube-nocookie.com/embed/BdMRQBs19cI?rel=0';frame.style.cssText='display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;margin-top:16px';frame.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';region.appendChild(frame);button.textContent='Remove YouTube player';});});\n");
+{
+ const file='strategy-studio.html';
+ let html=fs.readFileSync(path.join(out,file),'utf8');
+ const marker='<figure class="product-shot">';
+ if(!html.includes(marker))throw Error('Strategy Studio demo placement missing');
+ // Keep the demo inside the original product section, before the first screenshot.
+ html=html.replace(marker,"<div class=\"section\" id=\"demo\" aria-labelledby=\"studio-demo-heading\"><div class=\"eyebrow\">OFFICIAL DEMONSTRATION · 70 SECONDS</div><h2 id=\"studio-demo-heading\">See Strategy Studio in action</h2><p>Watch the real Windows application turn a trading presentation into a transcript, original chart evidence and an AI-assisted research package.</p><div class=\"card\"><p>Load the optional YouTube player to watch here. Loading connects to YouTube, which may receive device information and use cookies or similar technologies. <a href=\"/cookies/\">Cookies &amp; video choices</a> · <a href=\"https://policies.google.com/privacy\">Google privacy information</a>.</p><button type=\"button\" id=\"studio-video-load\" class=\"primary\" style=\"cursor:pointer;border:0;font:inherit;font-weight:700\">Load YouTube video</button> <a href=\"https://youtu.be/BdMRQBs19cI\" target=\"_blank\" rel=\"noopener noreferrer\">Watch on YouTube</a><div id=\"studio-video-frame\"></div></div><p><a class=\"primary\" href=\"https://apps.microsoft.com/detail/9N9ZDQQ6VQWB\">Get Strategy Studio free</a></p></div>"+marker);
+ if(!html.includes('</body>'))throw Error('Missing body close');
+ html=html.replace('</body>','<script src="/assets/studio-demo.js" defer></script></body>');
+ write(file,html);
+ const home='index.html';
+ let homepage=fs.readFileSync(path.join(out,home),'utf8');
+ const cta='<a class="primary" href="/strategy-studio.html">Explore Strategy Studio</a>';
+ if(!homepage.includes(cta))throw Error('Missing homepage demo placement');
+ homepage=homepage.replace(cta,cta+' <a href="/strategy-studio.html#demo" class="button">Watch the demo</a>');
+ write(home,homepage);
+}
