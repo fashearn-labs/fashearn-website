@@ -558,7 +558,7 @@ write('assets/tested-strategies.css',"\n.research-case{max-width:880px;margin:au
    const next='<section class="section"><h2>What is established — and what remains unknown</h2>';
    const begin=html.indexOf(marker),end=html.indexOf(next,begin);
    if(begin<0||end<0)throw Error('Case 002 evidence placement missing');
-   const previous=html.slice(begin,end);
+   const previous=html.slice(begin,end).trimEnd();
    if(!previous.endsWith('</section>'))throw Error('Unexpected evidence section boundary');
    const detail=previous.slice(marker.length,-'</section>'.length);
    html=html.slice(0,begin)+gallery+'<section class="section"><h2>Detailed evidence review</h2><details class="rc-note-details"><summary>View all ten timestamped observations</summary>'+detail+'</details></section>'+html.slice(end);
