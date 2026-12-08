@@ -627,3 +627,22 @@ write('assets/tested-strategies.css',"\n.research-case{max-width:880px;margin:au
  if(!html.includes('</head>'))throw Error('Case 002 missing head');
  write(file,html.replace('</head>','<link rel="stylesheet" href="/'+chartCss+'"></head>'));
 }
+
+// Case 002: owner confirmed YouTube publication on 8 December 2026. Opt-in player, no third-party request until clicked.
+{
+ write('assets/case002-video.js',"document.addEventListener('DOMContentLoaded',()=>{const button=document.getElementById('case002-video-load'),region=document.getElementById('case002-video-frame');if(!button||!region)return;let frame=null;button.addEventListener('click',()=>{if(frame){frame.remove();frame=null;button.textContent='Play investigation';button.setAttribute('aria-expanded','false');return;}frame=document.createElement('iframe');frame.title='Fashearn Labs independent Gold ORB investigation';frame.src='https://www.youtube-nocookie.com/embed/L_XZ-O8drDM?rel=0&autoplay=1';frame.style.cssText='display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;margin-top:16px';frame.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';region.appendChild(frame);button.textContent='Close video';button.setAttribute('aria-expanded','true');});});\n");
+ const file='tested-strategies/002-gold-opening-range-breakout.html';
+ let html=fs.readFileSync(path.join(out,file),'utf8');
+ const marker='<section class="section"><h2>Original source</h2>';
+ if(!html.includes(marker))throw Error('Case 002 video placement missing');
+ html=html.replace(marker,"<section class=\"studio-demo-panel\" id=\"research-video\" aria-labelledby=\"case002-video-heading\"><div class=\"eyebrow\">FASHEARN LABS · ORIGINAL RESEARCH VIDEO · 5 MIN 18 SEC</div><h2 id=\"case002-video-heading\">Watch our Gold ORB investigation</h2><p>See how Strategy Studio helped us examine two source videos, review original chart evidence and independently test the opening-range entry framework. Our video explains the findings and unresolved grid-basket risk.</p><div class=\"studio-demo-actions\"><button type=\"button\" id=\"case002-video-load\" class=\"primary\" aria-controls=\"case002-video-frame\" aria-expanded=\"false\">▶ Play investigation</button><a class=\"outline\" href=\"https://youtu.be/L_XZ-O8drDM\" target=\"_blank\" rel=\"noopener noreferrer\">Watch on YouTube ↗</a></div><div id=\"case002-video-frame\"></div><p class=\"studio-demo-privacy\">Playing connects to YouTube, which may use cookies or similar technologies and receive device information. <a href=\"/cookies/\">Video choices</a> · <a href=\"https://policies.google.com/privacy\">Google privacy</a>.</p></section>"+marker);
+ html=html.replace('<nav aria-label="Investigation sections" class="rc-jump">','<nav aria-label="Investigation sections" class="rc-jump"><a href="#research-video">Watch investigation</a>');
+ html=html.replace('</head>','<link rel="stylesheet" href="/assets/studio-demo.css"></head>');
+ html=html.replace('</body>','<script src="/assets/case002-video.js" defer></script></body>');
+ write(file,html);
+ const libFile='tested-strategies.html';let library=fs.readFileSync(path.join(out,libFile),'utf8');
+ const action='<a class="primary" href="/tested-strategies/002-gold-opening-range-breakout.html">Read the investigation →</a>';
+ if(!library.includes(action))throw Error('Case 002 library video placement missing');
+ library=library.replace(action,action+'<a class="outline" href="/tested-strategies/002-gold-opening-range-breakout.html#research-video">▶ Watch our investigation</a>');
+ write(libFile,library);
+}
