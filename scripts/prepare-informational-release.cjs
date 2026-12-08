@@ -534,3 +534,40 @@ write('assets/tested-strategies.css',"\n.research-case{max-width:880px;margin:au
  if(map.includes(orbPath))throw Error('Duplicate ORB sitemap entry');
  write('sitemap.xml',map.replace('</urlset>','  <url><loc>https://fashearn.io/'+orbPath+'</loc><lastmod>2026-12-08</lastmod></url>\n</urlset>'));
 }
+
+// Case 002 visual evidence: publish only the four selected review frames, not the evidence ZIP or transcript.
+// New image assets are intentionally outside the protected historical baseline manifest.
+{
+ const orbFile='tested-strategies/002-gold-opening-range-breakout.html';
+ const selection=[{"file":"orb-002-0143-range.webp","time":"01:43","sec":103,"pass":1,"title":"The opening range","alt":"Original video frame showing the marked range high and range low.","observation":"The chart labels the opening range boundaries, matching the stated range-construction step.","limit":"The precise chart-feed prices are not independently established."},{"file":"orb-002-0347-stop.webp","time":"03:47","sec":227,"pass":2,"title":"The initial stop","alt":"Original video frame with a long-position illustration and the label STOP LOSS BELOW THE RANGE.","observation":"The second evidence pass reveals the stop below the opening range and the illustrative reward-to-risk tool.","limit":"The example is not a universal stop or target rule, and it is not a confirmed fill."},{"file":"orb-002-0525-backup.webp","time":"05:25","sec":325,"pass":1,"title":"Backup entries and exposure","alt":"Original video frame showing multiple horizontal price zones and projected arrows.","observation":"The chart illustrates additional entry zones and a projected recovery after adverse price movement.","limit":"The position-size multiplier and maximum basket loss remain unknown; the projected move is hypothetical."},{"file":"orb-002-0746-outcome.webp","time":"07:46","sec":466,"pass":1,"title":"Reported short-trade outcome","alt":"Original video frame showing a short-position tool and the annotation TAKE PROFIT HIT.","observation":"The annotated chart is consistent with the stated downside breakout, retest and reported target outcome.","limit":"The chart illustration does not independently establish execution or realised profit."}];
+ const assetDir='assets/images/';
+ const imageRoot='assets/tested-strategies/case-002/';
+ const present=selection.every(f=>fs.existsSync(path.join(repo,assetDir+f.file)));
+ if(present){
+   const styleFile='assets/tested-strategies.css';
+   write(styleFile,fs.readFileSync(path.join(out,styleFile),'utf8')+"\n.research-case .rc-visual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}.research-case .rc-visual{margin:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--panel);display:flex;flex-direction:column}.research-case .rc-visual-image{display:block;background:#060b10}.research-case .rc-visual img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}.research-case .rc-visual figcaption{padding:16px;flex:1}.research-case .rc-visual figcaption h3{margin:8px 0}.research-case .rc-visual figcaption p{font-size:14px}.research-case .rc-visual .rc-small{font-size:12px;line-height:1.55}.research-case .rc-visual .rc-source{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.research-case .rc-note-details{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 18px}.research-case .rc-note-details summary{color:var(--mint)}.research-case .rc-note-details[open] summary{margin-bottom:12px}@media(max-width:650px){.research-case .rc-visual-grid{grid-template-columns:1fr}}");
+   const figures=selection.map(f=>{
+     const asset=imageRoot+f.file;
+     write(asset,fs.readFileSync(path.join(repo,assetDir+f.file)));
+     const source='https://www.youtube.com/watch?v=9J2fkhpyHdA&amp;t='+f.sec+'s';
+     return '<figure class="rc-visual"><a class="rc-visual-image" href="/'+asset+'" target="_blank" rel="noopener" aria-label="Open full-resolution frame at '+escape(f.time)+'"><img src="/'+asset+'" width="1920" height="1080" loading="lazy" alt="'+escape(f.alt)+'"></a><figcaption><div class="rc-step">PASS 0'+f.pass+' · '+escape(f.time)+'</div><h3>'+escape(f.title)+'</h3><p>'+escape(f.observation)+'</p><p class="rc-small"><strong>Limitation:</strong> '+escape(f.limit)+'</p><p class="rc-small rc-source">Source: Trade with Pat, <cite>The ULTIMATE Gold Scalping Strategy (15 Minute ORB)</cite> · <a href="'+source+'" target="_blank" rel="noopener noreferrer">Watch at '+escape(f.time)+' ↗</a></p></figcaption></figure>';
+   }).join('');
+   const gallery='<section class="section" id="original-evidence"><h2>Original chart evidence</h2><p>Four selected frames from the two evidence passes, used to examine specific strategy rules and limitations. Select an image to inspect it at full resolution. The original frames are credited to the presenter and compressed for web delivery without changing their composition.</p><div class="rc-visual-grid">'+figures+'</div><p class="rc-small">Selected source frames reproduced for independent criticism and review. The source video and timestamps are linked for context. No affiliation or endorsement is implied.</p></section>';
+   let html=fs.readFileSync(path.join(out,orbFile),'utf8');
+   const marker='<section class="section"><h2>Evidence review — matched to the source</h2>';
+   const next='<section class="section"><h2>What is established — and what remains unknown</h2>';
+   const begin=html.indexOf(marker),end=html.indexOf(next,begin);
+   if(begin<0||end<0)throw Error('Case 002 evidence placement missing');
+   const previous=html.slice(begin,end);
+   if(!previous.endsWith('</section>'))throw Error('Unexpected evidence section boundary');
+   const detail=previous.slice(marker.length,-'</section>'.length);
+   html=html.slice(0,begin)+gallery+'<section class="section"><h2>Detailed evidence review</h2><details class="rc-note-details"><summary>View all ten timestamped observations</summary>'+detail+'</details></section>'+html.slice(end);
+   write(orbFile,html);
+   const libFile='tested-strategies.html';
+   let library=fs.readFileSync(path.join(out,libFile),'utf8');
+   const anchor='<div class="rc-actions"><a class="primary" href="/tested-strategies/002-gold-opening-range-breakout.html">Read the investigation →</a>';
+   if(!library.includes(anchor))throw Error('Case 002 library action missing');
+   library=library.replace(anchor,'<p class="rc-small">Includes four original chart evidence frames with source timestamps.</p>'+anchor);
+   write(libFile,library);
+ }
+}
