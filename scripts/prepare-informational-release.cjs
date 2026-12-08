@@ -646,3 +646,23 @@ write('assets/tested-strategies.css',"\n.research-case{max-width:880px;margin:au
  library=library.replace(action,action+'<a class="outline" href="/tested-strategies/002-gold-opening-range-breakout.html#research-video">▶ Watch our investigation</a>');
  write(libFile,library);
 }
+
+ // Case 002 library: optional self-hosted original Fashearn YouTube thumbnail.
+ {
+ const source='assets/images/Fashearn_Case002_Thumbnail.jpg';
+ if(fs.existsSync(path.join(repo,source))){
+ const asset='assets/tested-strategies/case-002/video-thumbnail.jpg';
+ write(asset,fs.readFileSync(path.join(repo,source)));
+ const file='tested-strategies.html';
+ let html=fs.readFileSync(path.join(out,file),'utf8');
+ const start=html.indexOf('<h3><a href="/tested-strategies/002-gold-opening-range-breakout.html">');
+ const stop=html.indexOf('<div class="rc-metrics">',start);
+ if(start<0||stop<0)throw Error('Case 002 thumbnail placement missing');
+ const thumb='<figure class="rc-library-thumb"><a href="/tested-strategies/002-gold-opening-range-breakout.html#research-video" aria-label="Watch the Fashearn Labs Gold ORB investigation"><img src="/'+asset+'" width="1280" height="720" alt="Gold ORB: Does it work? 52 simulated trades — Fashearn Labs research video" loading="lazy"><span class="rc-library-play" aria-hidden="true">▶</span></a><figcaption>Our YouTube investigation · 5:18</figcaption></figure>';
+ html=html.slice(0,start)+'<div class="rc-library-lead"><div>'+html.slice(start,stop)+'</div>'+thumb+'</div>'+html.slice(stop);
+ const css='.research-case .rc-library-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,240px);gap:18px;align-items:center;margin:12px 0}.research-case .rc-library-thumb{margin:0}.research-case .rc-library-thumb a{position:relative;display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden}.research-case .rc-library-thumb img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}.research-case .rc-library-play{position:absolute;bottom:7px;right:7px;background:#101b25;color:white;border:1px solid #71828a;border-radius:5px;padding:3px 10px;font-size:13px}.research-case .rc-library-thumb figcaption{font-size:12px;color:#aabcc8;margin-top:7px}@media(max-width:650px){.research-case .rc-library-lead{grid-template-columns:1fr}.research-case .rc-library-thumb{max-width:320px}}';
+ write('assets/tested-strategies-library-v1.css',css);
+ html=html.replace('</head>','<link rel="stylesheet" href="/assets/tested-strategies-library-v1.css"></head>');
+ write(file,html);
+ }
+ }
