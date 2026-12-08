@@ -571,3 +571,21 @@ write('assets/tested-strategies.css',"\n.research-case{max-width:880px;margin:au
    write(libFile,library);
  }
 }
+
+// Case 002: concise section navigation and accessible free-download link.
+{
+ const file='tested-strategies/002-gold-opening-range-breakout.html';
+ let html=fs.readFileSync(path.join(out,file),'utf8');
+ const headings=[['The four-step strategy','strategy-rules'],['What is established — and what remains unknown','findings'],['Reported performance versus independent results','test-results'],['Next: a fair independent test','test-method']];
+ for(const [heading,id] of headings){const from='<section class="section"><h2>'+heading+'</h2>';if(!html.includes(from))throw Error('Case navigation heading missing: '+heading);html=html.replace(from,'<section class="section" id="'+id+'"><h2>'+heading+'</h2>');}
+ const actions='<a class="outline" href="/strategy-studio.html">Explore Strategy Studio</a>';
+ if(!html.includes(actions))throw Error('Case CTA missing');
+ html=html.replace(actions,actions+'<a class="outline" href="https://apps.microsoft.com/detail/9N9ZDQQ6VQWB">Get Strategy Studio free</a>');
+ const marker='<div class="rc-metrics">';
+ const links=[['strategy-rules','Strategy rules'],...(html.includes('id="original-evidence"')?[['original-evidence','Original evidence']]:[]),['findings','Findings'],['test-results','Test results'],['test-method','Test plan']];
+ if(!html.includes(marker))throw Error('Case metric placement missing');
+ html=html.replace(marker,'<nav aria-label="Investigation sections" class="rc-jump">'+links.map(([id,label])=>'<a href="#'+id+'">'+label+'</a>').join('')+'</nav>'+marker);
+ write(file,html);
+ const cssFile='assets/tested-strategies.css';
+ write(cssFile,fs.readFileSync(path.join(out,cssFile),'utf8')+'\\n.research-case .rc-jump{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:18px 0;font-size:13px}.research-case .rc-jump a{color:var(--mint);white-space:nowrap}.research-case section[id]{scroll-margin-top:24px}');
+}
