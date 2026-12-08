@@ -587,5 +587,5 @@ write('assets/tested-strategies.css',"\n.research-case{max-width:880px;margin:au
  html=html.replace(marker,'<nav aria-label="Investigation sections" class="rc-jump">'+links.map(([id,label])=>'<a href="#'+id+'">'+label+'</a>').join('')+'</nav>'+marker);
  write(file,html);
  const cssFile='assets/tested-strategies.css';
- write(cssFile,fs.readFileSync(path.join(out,cssFile),'utf8')+'\\n.research-case .rc-jump{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:18px 0;font-size:13px}.research-case .rc-jump a{color:var(--mint);white-space:nowrap}.research-case section[id]{scroll-margin-top:24px}');
+ write(cssFile,fs.readFileSync(path.join(out,cssFile),'utf8')+'\n.research-case .rc-jump{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:18px 0;font-size:13px}.research-case .rc-jump a{color:var(--mint);white-space:nowrap}.research-case section[id]{scroll-margin-top:24px}');
 }
