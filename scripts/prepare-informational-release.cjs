@@ -710,3 +710,6 @@ write('assets/tested-strategies.css',"\n.research-case{max-width:880px;margin:au
 
 // Case 004: separate report overlay; existing pages preserved.
 require('./add-case004.cjs')({fs,path,repo,out,write,researchPage,escape});
+
+// Case 006: independent liquidity-sweep report overlay.
+require('./add-case006.cjs')({fs,path,repo,out,write,researchPage,escape});
