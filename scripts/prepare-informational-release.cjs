@@ -713,3 +713,6 @@ require('./add-case004.cjs')({fs,path,repo,out,write,researchPage,escape});
 
 // Case 006: independent liquidity-sweep report overlay.
 require('./add-case006.cjs')({fs,path,repo,out,write,researchPage,escape});
+
+// Case 007: independent ATR retest report.
+require('./add-case007.cjs')({fs,path,repo,out,write,researchPage,escape});
