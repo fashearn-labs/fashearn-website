@@ -479,7 +479,7 @@ for(const file of ['index.html','strategy-studio.html','software.html','about.ht
  if(!html.includes('</nav>'))throw Error('Missing page navigation: '+file);
  html=html.replace('</nav>',testedLink+'</nav>');
  if(['index.html','research.html','strategy-studio.html'].includes(file)){
-  html=html.replace('</main>','<section class="section"><h2>Tested Strategies</h2><p>Follow our independent investigations of trading ideas, published claims and our own strategies. See the evidence and actual findings as each investigation is completed.</p><p><a href="/tested-strategies.html">Explore Tested Strategies →</a></p></section></main>');
+  html=html.replace('</main>','<section class="section"><h2>Tested Strategies</h2><p><strong>The market evolves. Your research should evolve with it.</strong></p><p>Follow our independent investigations of trading ideas, published claims and our own strategies. See the evidence and actual findings as each investigation is completed.</p><p><a href="/tested-strategies.html">Explore Tested Strategies →</a></p></section></main>');
  }
  write(file,html);
 }
