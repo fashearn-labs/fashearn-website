@@ -719,3 +719,6 @@ require('./add-case007.cjs')({fs,path,repo,out,write,researchPage,escape});
 
 // Homepage-only owner review prototype; approved baseline remains on main.
 require('./add-home-polish.cjs')({fs,path,repo,out,write});
+
+// Shared trading website layout — review only.
+require('./add-shared-polish.cjs')({fs,path,out,write});
