@@ -720,5 +720,8 @@ require('./add-case007.cjs')({fs,path,repo,out,write,researchPage,escape});
 // Homepage-only owner review prototype; approved baseline remains on main.
 require('./add-home-polish.cjs')({fs,path,repo,out,write});
 
+// Gold 2027 report uses the approved existing research template.
+require('./add-gold-2027.cjs')({fs,path,repo,out,write,researchPage,escape});
+
 // Shared trading website layout — review only.
 require('./add-shared-polish.cjs')({fs,path,out,write});
