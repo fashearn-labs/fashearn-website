@@ -47,9 +47,45 @@ jobs:
           assert '/tested-strategies/gold-2027-research.html' in (root/'index.html').read_text()
           assert '/tested-strategies/gold-2027-research.html' in (root/'tested-strategies.html').read_text()
           assert (root/'sitemap.xml').read_text().count('https://fashearn.io/tested-strategies/gold-2027-research.html')==1
+          library=(root/'tested-strategies.html').read_text()
+          assert '/assets/tested-strategies/gold-2027/research-preview.svg' in library
+          assert (root/'assets/tested-strategies/gold-2027/research-preview.svg').is_file()
           import hashlib
           assert hashlib.sha256((root/'assets/tested-strategies/gold-2027/documentary.jpg').read_bytes()).hexdigest()=='01a052aff778b047d80b508c7692499e8ac8fef44c6936916ccb6e6e3a5859a5'
           print('Gold report evidence, artwork, sitemap and shared navigation checked on',len(routes),'pages')
+          PY
+      - name: Browser check — navigation does not shrink as research library grows
+        run: |
+          python3 -m http.server 8766 --directory dist-release >/tmp/nav-review-server.log 2>&1 &
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess,re,json,html
+          root=Path('dist-release')
+          test="""<script>
+          const nav=document.querySelector('header nav');
+          const sample=()=>Array.from(nav.querySelectorAll('a'),a=>{const c=getComputedStyle(a),r=a.getBoundingClientRect();return [a.getAttribute('href'),c.fontSize,c.fontWeight,c.paddingTop,c.paddingRight,r.width,r.height]});
+          const before=sample();
+          const card=document.querySelector('.rc-library-card');
+          if(card){for(let i=0;i<60;i++){const copy=card.cloneNode(true);card.parentNode.appendChild(copy)}}
+          const after=sample();
+          const result=document.createElement('pre');result.id='nav-check';result.textContent=JSON.stringify({before,after,viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth});document.body.appendChild(result);
+          </script>"""
+          for width in (1600,1100,390):
+              data=[]
+              for filename in ('index.html','tested-strategies.html','tested-strategies/gold-2027-research.html'):
+                  p=root/filename
+                  tmp=p.with_name('__nav-check.html')
+                  tmp.write_text(p.read_text().replace('</body>',test+'</body>'))
+                  try:
+                      url='http://localhost:8766/'+str(tmp.relative_to(root))
+                      raw=subprocess.check_output(['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--window-size='+str(width)+',900','--dump-dom','--virtual-time-budget=1000',url],stderr=subprocess.DEVNULL,text=True,timeout=30)
+                      obj=json.loads(html.unescape(re.search(r'<pre id="nav-check">(.*?)</pre>',raw,re.S).group(1)))
+                      assert obj['before']==obj['after'],(width,filename,obj)
+                      assert all(x[1]=='13px' and x[2]=='650' and x[3]=='8px' and x[4]=='10px' for x in obj['before']),obj
+                      data.append(obj['before'])
+                  finally:tmp.unlink(missing_ok=True)
+              assert data[0]==data[1]==data[2],(width,data)
+              print('Navigation geometry unchanged across pages and after 60 added cards:',width)
           PY
       - name: Generate browser screenshots
         run: |
