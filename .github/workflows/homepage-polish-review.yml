@@ -1,0 +1,89 @@
+name: Homepage polish — offline owner review
+on:
+  push:
+    branches: [review/homepage-polish-20261212]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-protected-handlers.cjs
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - name: Check homepage links and active nav
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit
+          import hashlib
+          root=Path('dist-release')
+          html=(root/'index.html').read_text()
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.nav=False;self.active=[];self.links=[];self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='nav' and a.get('aria-label')=='Main': self.nav=True
+                  if self.nav and tag=='a' and a.get('aria-current')=='page': self.active.append(a.get('href'))
+                  for k in ('href','src'):
+                      if k in a and a[k].startswith('/') and not a[k].startswith('//'): self.links.append(a[k])
+                  if 'id' in a:self.ids.append(a['id'])
+              def handle_endtag(self,tag):
+                  if tag=='nav':self.nav=False
+          c=Check();c.feed(html)
+          assert c.active==['/'],c.active
+          for href in c.links:
+              f=root/urlsplit(href).path.lstrip('/')
+              assert f.is_file() or (f/'index.html').is_file(),href
+          assert len(c.ids)==len(set(c.ids)),c.ids
+          assert 'https://apps.microsoft.com/detail/9N9ZDQQ6VQWB' in html
+          assert '01a052aff778b047d80b508c7692499e8ac8fef44c6936916ccb6e6e3a5859a5'==hashlib.sha256((root/'assets/images/gold-2027-documentary.jpg').read_bytes()).hexdigest()
+          print('Homepage links, single active navigation, approved art and Store CTA passed')
+          PY
+      - name: Create desktop and mobile browser screenshots
+        run: |
+          python3 -m http.server 8765 --directory dist-release >/tmp/home-review-server.log 2>&1 &
+          mkdir -p review
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=1600,1000 --screenshot="$PWD/review/Homepage_Desktop.png" --virtual-time-budget=2000 http://localhost:8765/
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=390,844 --screenshot="$PWD/review/Homepage_Mobile.png" --virtual-time-budget=2000 http://localhost:8765/
+      - name: Generate standalone homepage for owner review
+        run: |
+          python3 - <<'PY'
+          import base64,mimetypes,re
+          from pathlib import Path
+          from urllib.parse import urlsplit,unquote
+          from html import escape
+          root=Path('dist-release')
+          html=(root/'index.html').read_text()
+          def data_uri(p):
+              return 'data:'+(mimetypes.guess_type(p.name)[0] or 'application/octet-stream')+';base64,'+base64.b64encode(p.read_bytes()).decode('ascii')
+          def css(m):
+              tag=m.group(0)
+              if not re.search(r'\brel=["\x27]stylesheet["\x27]',tag,re.I):return tag
+              href=re.search(r'\bhref=["\x27]([^"\x27]+)',tag,re.I)
+              if not href or not href.group(1).startswith('/'):return tag
+              p=root/unquote(urlsplit(href.group(1)).path.lstrip('/'))
+              return '<style>\n'+p.read_text()+'\n</style>'
+          html=re.sub(r'<link\b[^>]*>',css,html,flags=re.I)
+          def asset(m):
+              key,url=m.groups()
+              if not url.startswith('/') or url.startswith('//'):return m.group(0)
+              p=root/unquote(urlsplit(url).path.lstrip('/'))
+              if key.lower()=='src' and p.is_file() and (mimetypes.guess_type(p.name)[0] or '').startswith('image/'):return key+'="'+data_uri(p)+'"'
+              return key+'="https://fashearn.io'+escape(url,quote=True)+'"'
+          html=re.sub(r'\b(src|href)="([^"]+)"',asset,html,flags=re.I)
+          html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"><style>.fl-review-notice{margin:0;padding:9px 16px;text-align:center;background:#252b32;color:#fff;font:14px/1.4 Arial,sans-serif}</style></head>')
+          html=html.replace('<body class="fl-home-page">','<body class="fl-home-page"><div class="fl-review-notice">HOMEPAGE DESIGN REVIEW · Production website unchanged · Links open existing live pages</div>',1)
+          assert 'data:image/png;base64,' in html and 'data:image/jpeg;base64,' in html
+          Path('review/Fashearn_Homepage_Review.html').write_text(html,encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fashearn-homepage-review
+          path: review/
+          retention-days: 7
