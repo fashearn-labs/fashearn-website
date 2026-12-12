@@ -716,3 +716,6 @@ require('./add-case006.cjs')({fs,path,repo,out,write,researchPage,escape});
 
 // Case 007: independent ATR retest report.
 require('./add-case007.cjs')({fs,path,repo,out,write,researchPage,escape});
+
+// Gold 2027 evidence report — additive, after all existing cases.
+require('./add-gold-2027.cjs')({fs,path,repo,out,write,researchPage,escape});
