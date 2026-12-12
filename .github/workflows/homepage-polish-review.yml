@@ -51,9 +51,37 @@ jobs:
           mkdir -p review
           google-chrome --headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=1600,1000 --screenshot="$PWD/review/Homepage_Desktop.png" --virtual-time-budget=2000 http://localhost:8765/
           google-chrome --headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=390,844 --screenshot="$PWD/review/Homepage_Mobile.png" --virtual-time-budget=2000 http://localhost:8765/
-      - name: Package browser review and screenshots
+      - name: Generate standalone homepage for owner review
         run: |
-          cp -a dist-release review/site
+          python3 - <<'PY'
+          import base64,mimetypes,re
+          from pathlib import Path
+          from urllib.parse import urlsplit,unquote
+          from html import escape
+          root=Path('dist-release')
+          html=(root/'index.html').read_text()
+          def data_uri(p):
+              return 'data:'+(mimetypes.guess_type(p.name)[0] or 'application/octet-stream')+';base64,'+base64.b64encode(p.read_bytes()).decode('ascii')
+          def css(m):
+              tag=m.group(0)
+              if not re.search(r'\brel=["\x27]stylesheet["\x27]',tag,re.I):return tag
+              href=re.search(r'\bhref=["\x27]([^"\x27]+)',tag,re.I)
+              if not href or not href.group(1).startswith('/'):return tag
+              p=root/unquote(urlsplit(href.group(1)).path.lstrip('/'))
+              return '<style>\n'+p.read_text()+'\n</style>'
+          html=re.sub(r'<link\b[^>]*>',css,html,flags=re.I)
+          def asset(m):
+              key,url=m.groups()
+              if not url.startswith('/') or url.startswith('//'):return m.group(0)
+              p=root/unquote(urlsplit(url).path.lstrip('/'))
+              if key.lower()=='src' and p.is_file() and (mimetypes.guess_type(p.name)[0] or '').startswith('image/'):return key+'="'+data_uri(p)+'"'
+              return key+'="https://fashearn.io'+escape(url,quote=True)+'"'
+          html=re.sub(r'\b(src|href)="([^"]+)"',asset,html,flags=re.I)
+          html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"><style>.fl-review-notice{margin:0;padding:9px 16px;text-align:center;background:#252b32;color:#fff;font:14px/1.4 Arial,sans-serif}</style></head>')
+          html=html.replace('<body class="fl-home-page">','<body class="fl-home-page"><div class="fl-review-notice">HOMEPAGE DESIGN REVIEW · Production website unchanged · Links open existing live pages</div>',1)
+          assert 'data:image/png;base64,' in html and 'data:image/jpeg;base64,' in html
+          Path('review/Fashearn_Homepage_Review.html').write_text(html,encoding='utf-8')
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: fashearn-homepage-review
