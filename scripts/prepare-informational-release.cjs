@@ -716,3 +716,6 @@ require('./add-case006.cjs')({fs,path,repo,out,write,researchPage,escape});
 
 // Case 007: independent ATR retest report.
 require('./add-case007.cjs')({fs,path,repo,out,write,researchPage,escape});
+
+// Homepage-only owner review prototype; approved baseline remains on main.
+require('./add-home-polish.cjs')({fs,path,repo,out,write});
