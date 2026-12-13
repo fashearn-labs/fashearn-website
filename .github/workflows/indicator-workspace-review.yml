@@ -43,6 +43,12 @@ jobs:
           copy=root/'__mi-test.html'
           src=page.read_text().replace("embed('chart','advanced-chart',chartConfig,'https://www.tradingview.com/chart/','Interactive market chart');showSide();","")
           test="""<script>
+          let requested=null;
+          embed=(id,name,config)=>{requested={id,name,symbol:config.symbol,interval:config.interval}};
+          document.getElementById('mi-symbol').value='OANDA:XAGUSD';
+          document.getElementById('mi-timeframe').value='60';
+          document.getElementById('mi-load').click();
+          const control=document.createElement('pre');control.id='mi-control';control.hidden=true;control.textContent=JSON.stringify(requested);document.body.append(control);
           const checks=[];
           for(const b of document.querySelectorAll('[data-mi-view]')){
             b.click();
@@ -59,9 +65,12 @@ jobs:
           args=['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--virtual-time-budget=1500']
           try:
               raw=subprocess.check_output(args+['--window-size=1600,1000','--dump-dom','http://localhost:8765/__mi-test.html'],stderr=subprocess.DEVNULL,text=True,timeout=30)
-              result=json.loads(html.unescape(re.search(r'<pre id="mi-result">(.*?)</pre>',raw,re.S).group(1)))
+              result=json.loads(html.unescape(re.search(r'<pre id="mi-result"[^>]*>(.*?)</pre>',raw,re.S).group(1)))
               assert len(result)==5 and all(x[1:] == ['true',1,True] for x in result),result
               print('Five selector interactions:',result)
+              control=json.loads(html.unescape(re.search(r'<pre id="mi-control"[^>]*>(.*?)</pre>',raw,re.S).group(1)))
+              assert control=={'id':'chart','name':'advanced-chart','symbol':'OANDA:XAGUSD','interval':'60'},control
+              print('On-site instrument and timeframe selection:',control)
               raw=subprocess.check_output(args+['--window-size=600,1000','--dump-dom','http://localhost:8765/__mi-frame.html'],stderr=subprocess.DEVNULL,text=True,timeout=30)
               mobile=json.loads(html.unescape(re.search(r'<pre id="mobile-result">(.*?)</pre>',raw,re.S).group(1)))
               print('True mobile viewport:',mobile)
