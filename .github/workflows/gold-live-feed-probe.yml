@@ -34,3 +34,59 @@ jobs:
               assert origin in ['*','https://fashearn.io'], 'No browser cross-origin permission on response'
           print('PASS: historical OHLC schema, warm-up and CORS; live continuity not yet established')
           PY
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Feed adapter unit tests
+        run: |
+          node --check review/gold-live/feed.js
+          node <<'JS'
+          const assert=require('node:assert/strict'),g=require('./review/gold-live/feed.js');
+          const now=Date.parse('2026-12-13T14:00:00Z');
+          const fixture=Array.from({length:22},(_,i)=>({openTime:new Date(now-(22-i)*86400000).toISOString(),open:100+i,high:104+i,low:99+i,close:102+i,isOpen:i===21})).reverse();
+          const p={symbol:'XAUUSD',interval:'1d',bars:fixture};
+          const data=g.normalize(p,'1d',now);
+          assert.equal(data.length,22);
+          assert.equal(g.summary(data).adr,5);
+          assert.equal(g.summary(data).pdc,122);
+          assert.equal(g.summary(data).adrCount,20);
+          assert.equal(g.status(data,'1d',now+200000000).stale,true);
+          assert.throws(()=>g.normalize({...p,bars:[fixture[0],fixture[0]]},'1d',now));
+          assert.throws(()=>g.normalize({...p,bars:[{...fixture[0],high:1}]},'1d',now));
+          assert.throws(()=>g.normalize({...p,bars:[{...fixture[0],isOpen:'false'}]},'1d',now));
+          console.log('PASS: normalization, completed-day reference, ADR, duplicate and malformed rejection, stale status');
+          JS
+      - name: Browser connection and control check (no market values logged)
+        run: |
+          python3 -m http.server 8765 --directory review/gold-live >/tmp/gold-live-http.log 2>&1 &
+          python3 - <<'PY'
+          import subprocess,time,re,json,html
+          from pathlib import Path
+          time.sleep(1)
+          p=Path('review/gold-live/index.html')
+          s=p.read_text()
+          # Browser review uses actual endpoint calls, never prints price values.
+          test="""<script>
+          const started=Date.now();
+          const t=setInterval(()=>{
+           const status=document.getElementById('status').textContent;
+           if(status.includes('Last available')||status.includes('Recent source')||Date.now()-started>16000){
+            clearInterval(t);
+            document.getElementById('levels').click();
+            const off=document.getElementById('levels').getAttribute('aria-pressed')==='false';
+            document.getElementById('levels').click();
+            const on=document.getElementById('levels').getAttribute('aria-pressed')==='true';
+            const el=document.createElement('pre');el.id='result';el.hidden=true;el.textContent=JSON.stringify({status,chart:document.querySelectorAll('#chart canvas').length>0,levels:off&&on,reference:document.getElementById('pdc').textContent!=='—',adr:document.getElementById('avg').textContent!=='—'});document.body.append(el);
+           }
+          },200);
+          </script>"""
+          tmp=p.with_name('__test.html');tmp.write_text(s.replace('</body>',test+'</body>'))
+          try:
+           raw=subprocess.check_output(['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--window-size=1400,1000','--virtual-time-budget=24000','--dump-dom','http://localhost:8765/__test.html'],stderr=subprocess.DEVNULL,text=True,timeout=45)
+           m=re.search(r'<pre id="result"[^>]*>(.*?)</pre>',raw,re.S)
+           assert m,'Browser review timed out'
+           result=json.loads(html.unescape(m.group(1)))
+           print(result)
+           assert result['chart'] and result['levels'] and result['reference'] and result['adr'] and ('Recent source' in result['status'] or 'Last available' in result['status']),result
+          finally:tmp.unlink(missing_ok=True)
+          PY
