@@ -1,0 +1,40 @@
+name: Gold Live context feed audit
+on:
+  push:
+    branches: [review/gold-live-connector-20261213]
+    paths: [.github/workflows/gold-live-context-probe.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check source coverage without publishing candle prices
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, json, datetime, collections, re
+          base='https://biquote.io'
+          def get(path):
+              with urllib.request.urlopen(urllib.request.Request(base+path,headers={'User-Agent':'Fashearn-Labs-Feasibility/1.0','Origin':'https://fashearn.io'}),timeout=15) as r:
+                  return json.load(r)
+          q=get('/api/XAUUSD')
+          print('Quote metadata:',json.dumps({k:q.get(k) for k in ['symbol','source','timestamp','marketState','stale','quoteAgeSeconds']}))
+          for tf,n in [('5m',288),('15m',192),('1h',168),('4h',180),('1d',500)]:
+              p=get('/api/XAUUSD/ohlc?interval='+tf+'&limit='+str(n))
+              rows=sorted(p['bars'],key=lambda b:b['openTime'])
+              closed=[b for b in rows if b['isOpen'] is False]
+              print(tf,json.dumps({'total':len(rows),'closed':len(closed),'last_completed':closed[-1]['openTime'] if closed else None,'last_bar':rows[-1]['openTime'],'last_open_flag':rows[-1]['isOpen']}))
+              if tf=='1d':
+                  print('Recent daily dates and flags:',[(b['openTime'],b['isOpen']) for b in rows[-12:]])
+                  print('Daily weekday counts:',dict(collections.Counter(datetime.datetime.fromisoformat(b['openTime'].replace('Z','+00:00')).strftime('%a') for b in closed)))
+          symbols=get('/api/symbols?quotedWithinDays=7')
+          if isinstance(symbols,dict):symbols=symbols.get('items',symbols.get('symbols',[]))
+          matched=[]
+          for s in symbols:
+              name=s.get('name',s.get('symbol',''))
+              desc=s.get('description','')
+              if re.search(r'\bDXY\b|\bUSDX\b|US10Y|UST10|dollar index|10.year.*(yield|treasury)|(yield|treasury).*10.year',name+' '+desc,re.I):
+                  matched.append({k:s.get(k) for k in ['name','description','source','type']})
+          print('Macro candidate symbols (not verified equivalent):',json.dumps(matched[:30]))
+          PY
