@@ -728,3 +728,6 @@ require('./add-false-breakouts.cjs')({fs,path,repo,out,write,researchPage,escape
 
 // Shared trading website layout — review only.
 require('./add-shared-polish.cjs')({fs,path,out,write});
+
+// Review-only existing Pine workspace and research context.
+require('./add-indicator-workspace.cjs')({fs,path,out,write});
