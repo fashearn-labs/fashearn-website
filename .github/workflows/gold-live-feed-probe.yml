@@ -1,0 +1,36 @@
+name: Gold Live feed feasibility
+on:
+  push:
+    branches: [review/gold-live-connector-20261213]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read-only market feed and browser CORS probe
+        run: |
+          python3 - <<'PY'
+          import urllib.request,json,datetime,math
+          base='https://biquote.io/api/XAUUSD/ohlc'
+          for interval,limit in [('5m',288),('1d',40),('1h',100)]:
+              request=urllib.request.Request(base+'?interval='+interval+'&limit='+str(limit),headers={'Origin':'https://fashearn.io','User-Agent':'Fashearn-Labs-Feasibility/1.0'})
+              with urllib.request.urlopen(request,timeout=20) as response:
+                  origin=response.headers.get('Access-Control-Allow-Origin')
+                  d=json.load(response)
+              assert d['symbol']=='XAUUSD' and d['interval']==interval
+              bars=d['bars']
+              times=[datetime.datetime.fromisoformat(b['openTime'].replace('Z','+00:00')) for b in bars]
+              assert len(times)==len(set(times))
+              for b,t in zip(bars,times):
+                  assert t.tzinfo and isinstance(b['isOpen'],bool)
+                  o,h,l,c=[b[k] for k in ['open','high','low','close']]
+                  assert all(isinstance(x,(float,int)) and math.isfinite(x) and x>0 for x in [o,h,l,c])
+                  assert l<=min(o,c)<=max(o,c)<=h
+              closed=[t for t,b in zip(times,bars) if not b['isOpen']]
+              assert len(closed)>=({'5m':49,'1d':21,'1h':48}[interval])
+              print(json.dumps({'interval':interval,'bars':len(bars),'closed':len(closed),'first':min(times).isoformat(),'last':max(times).isoformat(),'cors':origin,'open_count':sum(b['isOpen'] for b in bars)}))
+              assert origin in ['*','https://fashearn.io'], 'No browser cross-origin permission on response'
+          print('PASS: historical OHLC schema, warm-up and CORS; live continuity not yet established')
+          PY
