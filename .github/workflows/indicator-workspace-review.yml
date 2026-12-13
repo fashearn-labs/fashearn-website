@@ -54,7 +54,7 @@ jobs:
           copy.write_text(src.replace('</body>',test+'</body>'))
           frame=root/'__mi-frame.html'
           frame.write_text("""<!doctype html><html><body style="margin:0"><iframe id="f" style="display:block;width:390px;height:844px;border:0"></iframe><script>
-          const f=document.querySelector('#f');f.onload=()=>{const d=f.contentDocument,w=f.contentWindow,p=document.createElement('pre');p.id='mobile-result';p.textContent=JSON.stringify({width:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth});document.body.append(p)};f.src='/__mi-test.html#fashearn-indicators';
+          const f=document.querySelector('#f');f.onload=()=>{const d=f.contentDocument,w=f.contentWindow,p=document.createElement('pre');p.id='mobile-result';p.textContent=JSON.stringify({width:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,overflow:[...d.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:Math.round(e.getBoundingClientRect().right),width:Math.round(e.getBoundingClientRect().width)})).filter(e=>e.right>d.documentElement.clientWidth+2).slice(0,20)});document.body.append(p)};f.src='/__mi-test.html#fashearn-indicators';
           </script></body></html>""")
           args=['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--virtual-time-budget=1500']
           try:
