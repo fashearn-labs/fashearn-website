@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Fashearn Gold Live — engineering review</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b151f;color:#eef5f7;font:15px/1.5 system-ui,sans-serif}main{max-width:1600px;margin:auto;padding:24px}header{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:20px}h1{margin:0;font-size:clamp(25px,4vw,38px)}small,p{color:#a9becb}label{font-size:12px;color:#8adfbd}button,select{font:inherit;color:#e8f5f2;background:#132632;border:1px solid #3c5963;border-radius:8px;padding:8px 13px}button[aria-pressed=true]{border-color:#79e4bd;background:#234a41;color:#b3f6d9}button:disabled{opacity:.45}button{cursor:pointer}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.panel{border:1px solid #304852;border-radius:12px;background:#101f2a;padding:15px;margin:12px 0;min-width:0}#chart{height:clamp(300px,58vh,650px);width:100%}.status{margin-left:auto;color:#e3c482}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat{min-width:0;border:1px solid #304852;border-radius:10px;padding:14px}.stat strong{display:block;font-size:clamp(17px,2.4vw,28px);color:#79e4bd;overflow-wrap:anywhere}a{color:#79e4bd}#comment{font-size:16px;color:#d7e6eb}.muted{font-size:12px}@media(max-width:640px){main{padding:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.status{margin-left:0}}
+</style><script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js"></script><script src="feed.js"></script></head><body><main><header><div><label>FASHEARN LABS · ENGINEERING REVIEW</label><h1>Gold Live</h1><small>Automatic data connection · no file uploads</small></div><span id="status" class="status" role="status">Connecting…</span></header><div class="toolbar" aria-label="Timeframe"><label for="tf">Timeframe</label><select id="tf"><option value="5m">5 minutes</option><option value="15m">15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option><option value="1d">Daily</option></select><button id="levels" aria-pressed="true">Daily levels</button><button id="adr" aria-pressed="true">ADR</button><button disabled title="Private calculation parity not verified">Wave · pending</button><button disabled>Compass · pending</button><button disabled>Navigator · pending</button><button id="full">Full screen</button></div><section class="panel"><div id="chart" aria-label="Indicative gold candlestick chart"></div><p id="asof" class="muted">Waiting for source data.</p><small>Indicative XAU/USD mid-price candles via <a href="https://biquote.io/" target="_blank" rel="noopener">biquote</a> · Chart by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ (Apache 2.0).</small></section><div class="stats" id="stats"><div class="stat"><label>Previous completed high</label><strong id="pdh">—</strong></div><div class="stat"><label>Previous completed low</label><strong id="pdl">—</strong></div><div class="stat"><label>Previous completed close</label><strong id="pdc">—</strong></div><div class="stat"><label>20 completed-day ADR</label><strong id="avg">—</strong></div></div><section class="panel"><label>MARKET COMMENTARY · DESCRIPTIVE ONLY</label><p id="comment" aria-live="polite">Waiting for coherent chart and daily reference data.</p><small>Closed provider bars only for daily references; latest candle may remain marked open during a weekend. No predictions or trade signals issued. Provider session boundaries and feed provenance require verification before release.</small></section><p class="muted">Private engineering review, not a production release. No orders, data downloads, or broker connection.</p></main><script>
+'use strict';
+const $=id=>document.getElementById(id), fmt=n=>n==null?'—':n.toFixed(2);
+let chart,series,lines=[],daily=[],rows=[],interval='5m',running=false,version=0,ok=false;
+function drawLevels(){
+ if(!series)return;
+ for(const line of lines)series.removePriceLine(line);lines=[];
+ const s=GoldLive.summary(daily);
+ for(const key of ['pdh','pdl','pdc'])$(key).textContent=s?fmt(s[key]):'—';
+ $('avg').textContent=s?fmt(s.adr):'—';
+ $('stats').children[3].hidden=$('adr').getAttribute('aria-pressed')!=='true';
+ if(s&&$('levels').getAttribute('aria-pressed')==='true')for(const [key,title] of [['pdh','PDH'],['pdl','PDL'],['pdc','PDC']])lines.push(series.createPriceLine({price:s[key],color:'#cfb36b',lineWidth:1,lineStyle:2,axisLabelVisible:true,title}));
+}
+async function refresh(){
+ if(running)return;running=true;const v=version,tf=interval;
+ try{
+ const [a,b]=await Promise.all([GoldLive.getBars(tf,tf==='1d'?100:288),GoldLive.getBars('1d',40)]);
+ if(v!==version)return;
+ const first=!ok;rows=a;daily=b;
+ series.setData(rows.map(({time,open,high,low,close})=>({time,open,high,low,close})));
+ if(first){chart.timeScale().fitContent();ok=true}
+ drawLevels();
+ const last=rows.at(-1),s=GoldLive.summary(daily),st=GoldLive.status(rows,tf);
+ const ageText=st.stale?'Last available · stale or market closed':'Recent source data';
+ $('status').textContent=ageText;
+ $('asof').textContent='Latest bar open: '+new Date(last.time*1000).toISOString()+' · '+(last.isOpen?'Provider marks unfinished':'Provider marks completed')+' · refreshed '+new Date().toISOString();
+ $('comment').textContent=st.stale?'Market data is not current for this timeframe. Last available candles shown; no current-market assessment.':s?'The latest completed daily reference is '+new Date(s.referenceTime*1000).toISOString().slice(0,10)+'. Latest displayed close is '+(last.close>s.pdc?'above':last.close<s.pdc?'below':'at')+' that close.':'Daily reference data unavailable.';
+ }catch(e){if(v===version){$('status').textContent='Connection unavailable · retrying';$('comment').textContent='No new assessment while the feed is unavailable. '+(ok?'Previous displayed data retained.':'No chart data loaded.');}}
+ finally{running=false;if(v!==version)refresh();}
+}
+try{
+ chart=LightweightCharts.createChart($('chart'),{autoSize:true,layout:{background:{color:'#101f2a'},textColor:'#abc0cc',attributionLogo:true},grid:{vertLines:{color:'#223640'},horzLines:{color:'#223640'}},timeScale:{timeVisible:true,secondsVisible:false},rightPriceScale:{borderColor:'#3b515b'}});
+ series=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#67d4a8',downColor:'#ed8181',wickUpColor:'#67d4a8',wickDownColor:'#ed8181',borderVisible:false});
+ $('tf').onchange=()=>{interval=$('tf').value;version++;ok=false;rows=[];series.setData([]);$('status').textContent='Connecting…';$('asof').textContent='Waiting for selected timeframe.';refresh()};
+ for(const id of ['levels','adr'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',String($(id).getAttribute('aria-pressed')!=='true'));drawLevels()};
+ $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})};
+ refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);
+}catch(e){$('status').textContent='Chart library unavailable';$('comment').textContent='No chart or indicator values can be displayed until the chart library loads.';}
+</script></body></html>
