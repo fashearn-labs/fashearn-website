@@ -723,5 +723,8 @@ require('./add-home-polish.cjs')({fs,path,repo,out,write});
 // Gold 2027 report uses the approved existing research template.
 require('./add-gold-2027.cjs')({fs,path,repo,out,write,researchPage,escape});
 
+// False Breakouts approved report V2, before the shared layout pass.
+require('./add-false-breakouts.cjs')({fs,path,repo,out,write,researchPage,escape});
+
 // Shared trading website layout — review only.
 require('./add-shared-polish.cjs')({fs,path,out,write});

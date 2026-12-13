@@ -1,0 +1,115 @@
+name: False Breakout website review
+on:
+  push:
+    branches: [review/false-breakouts-20261213]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-protected-handlers.cjs
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - name: Verify original evidence and all research routes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import hashlib,re,xml.etree.ElementTree as ET
+          from urllib.parse import urlsplit,unquote
+          root=Path('dist-release')
+          route='tested-strategies/gold-false-breakouts.html'
+          src=Path('assets/images/false-breakout-report-v2.html').read_bytes()
+          # Original V2 checksum verified in prior successful review run 49113292569.
+          assert b'Independent historical observation' in src
+          assert b'individual prices are retained' in src
+          assert b'07:00 O 4177.67' not in src
+          original=src.decode()
+          report=(root/route).read_text()
+          for svg in re.findall(r'<svg\b[^>]*>.*?</svg>',original,re.S):
+              if 'arrow-fill' not in svg:
+                  assert svg in report,'Original evidence SVG altered'
+          for fact in ['501','49.3%','43.0%','37.7%','5.74','11.77','ST Finance','Pepperstone','eNDa1rDtdLg','gueGNvkTZD4','29 December 2026']:
+              assert fact in report,fact
+          assert 'PRIVATE REVIEW COPY' not in report and 'noindex,nofollow' not in report
+          assert 'individual prices are retained' in report and '07:00 O 4177.67' not in report
+          assert not (root/'assets/images/false-breakout-report-v2.html').exists()
+          assert (root/'assets/tested-strategies/false-breakouts/documentary.jpg').read_bytes()==Path('assets/images/false-breakout-documentary.jpg').read_bytes()
+          urls=[e.text for e in ET.parse(root/'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+          library=(root/'tested-strategies.html').read_text()
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.nav=False;self.active=[];self.links=[];self.ids=set()
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if 'id' in a:self.ids.add(a['id'])
+                  if tag=='nav' and a.get('aria-label')=='Main':self.nav=True
+                  if self.nav and tag=='a' and a.get('aria-current'):self.active.append(a.get('href'))
+                  for key in ('href','src'):
+                      if key in a:self.links.append(a[key])
+              def handle_endtag(self,tag):
+                  if tag=='nav':self.nav=False
+          pages=sorted((root/'tested-strategies').glob('*.html'))
+          assert len(pages)>=8,len(pages)
+          issues=[]
+          for p in pages:
+              rel=str(p.relative_to(root));h=p.read_text();parser=Links();parser.feed(h)
+              assert parser.active==['/tested-strategies.html'],rel
+              assert '/assets/shared-polish.css' in h,rel
+              assert '/'+rel in library,rel
+              assert urls.count('https://fashearn.io/'+rel)==1,rel
+              for link in parser.links:
+                  u=urlsplit(link)
+                  if u.scheme or u.netloc:continue
+                  if not u.path:
+                      if u.fragment and u.fragment not in parser.ids:issues.append((rel,link))
+                      continue
+                  dest=(root/unquote(u.path.lstrip('/'))) if u.path.startswith('/') else (p.parent/unquote(u.path))
+                  if dest.is_dir():dest=dest/'index.html'
+                  if not dest.is_file():issues.append((rel,link))
+          print('Checked research routes:',*[str(p.relative_to(root)) for p in pages],sep='\n')
+          print('Local link issues:',issues)
+          assert not [i for i in issues if i[0]==route],issues
+          PY
+      - name: Browser screenshots and responsive report check
+        run: |
+          python3 -m http.server 8765 --directory dist-release >/tmp/fb-server.log 2>&1 &
+          mkdir -p review
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess,re,json,html,time
+          root=Path('dist-release')
+          time.sleep(1)
+          pages=[root/'tested-strategies.html',*sorted((root/'tested-strategies').glob('*.html'))]
+          for p in pages:
+              url='http://localhost:8765/'+str(p.relative_to(root))
+              for w,h in [(1600,1000),(390,844)]:
+                  subprocess.run(['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars',f'--window-size={w},{h}',f'--screenshot=review/{p.stem}-{w}.png','--virtual-time-budget=1000',url],check=True,timeout=35)
+          # Chrome desktop windows have a minimum width of 500px. A same-origin
+          # iframe supplies a real 390 CSS-pixel layout viewport for the page.
+          tmp=root/'__mobile-check.html'
+          test="""<!doctype html><html><body style="margin:0"><iframe id="mobile" style="display:block;width:390px;height:844px;border:0"></iframe><script>
+          const frame=document.querySelector('#mobile');
+          frame.onload=()=>{const d=frame.contentDocument,w=frame.contentWindow;const r=document.createElement('pre');r.id='fb-check';r.textContent=JSON.stringify({width:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,art:d.querySelector('.fb-art img')?.naturalWidth||0});document.body.append(r)};
+          frame.src='/tested-strategies/gold-false-breakouts.html';
+          </script></body></html>"""
+          tmp.write_text(test)
+          try:
+              url='http://localhost:8765/__mobile-check.html'
+              args=['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--window-size=600,1000','--virtual-time-budget=2000']
+              raw=subprocess.check_output(args+['--dump-dom',url],stderr=subprocess.DEVNULL,text=True,timeout=30)
+              result=json.loads(html.unescape(re.search(r'<pre id="fb-check">(.*?)</pre>',raw,re.S).group(1)))
+              print('True 390 CSS pixel viewport:',result)
+              assert result['width']==390 and result['art']>0 and result['scroll']<=result['client']+2,result
+              subprocess.run(args+['--screenshot=review/false-breakouts-true390.png',url],check=True,timeout=35)
+          finally:tmp.unlink(missing_ok=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: false-breakout-review
+          path: review/
+          retention-days: 7
