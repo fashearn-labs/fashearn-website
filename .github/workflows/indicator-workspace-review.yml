@@ -1,0 +1,78 @@
+name: Indicator workspace review
+on:
+  push:
+    branches: [review/indicator-workspace-20261213]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-protected-handlers.cjs
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - name: Check workspace and retained provider components
+        run: |
+          node --check dist-release/assets/indicator-workspace.js
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist-release')
+          h=(root/'market-intelligence.html').read_text()
+          for s in ['Gold Wave M5','Market Overview','Gold Navigator H1','Gold Compass M15','Gold Opportunity Map','96.04%','37.54%','49.30%','13,441','not connected to this website chart','id="chart"','id="side"','id="full"','OANDA:XAUUSD','economic-calendar','embed-widget-','/assets/shared-polish.css']:
+              assert s in h,s
+          assert h.count('data-mi-view=')==5
+          for f in ['gold-2027-research.html','gold-false-breakouts.html']:
+              assert (root/'tested-strategies'/f).is_file()
+              assert '/tested-strategies/'+f in h
+          print('PASS: existing provider workspace, five indicator panels and historical research links retained')
+          PY
+      - name: Browser interaction and responsive review
+        run: |
+          python3 -m http.server 8765 --directory dist-release >/tmp/mi-server.log 2>&1 &
+          mkdir -p review
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess,json,re,html,time
+          root=Path('dist-release')
+          time.sleep(1)
+          page=root/'market-intelligence.html'
+          # Offline test of our own interface; external provider availability is not tested.
+          copy=root/'__mi-test.html'
+          src=page.read_text().replace("embed('chart','advanced-chart',chartConfig,'https://www.tradingview.com/chart/','Interactive market chart');showSide();","")
+          test="""<script>
+          const checks=[];
+          for(const b of document.querySelectorAll('[data-mi-view]')){
+            b.click();
+            checks.push([b.dataset.miView,b.getAttribute('aria-pressed'),document.querySelectorAll('.mi-detail:not([hidden])').length,!document.getElementById('mi-'+b.dataset.miView).hidden]);
+          }
+          document.querySelector('[data-mi-view=wave]').click();
+          const p=document.createElement('pre');p.id='mi-result';p.textContent=JSON.stringify(checks);document.body.append(p);
+          </script>"""
+          copy.write_text(src.replace('</body>',test+'</body>'))
+          frame=root/'__mi-frame.html'
+          frame.write_text("""<!doctype html><html><body style="margin:0"><iframe id="f" style="display:block;width:390px;height:844px;border:0"></iframe><script>
+          const f=document.querySelector('#f');f.onload=()=>{const d=f.contentDocument,w=f.contentWindow,p=document.createElement('pre');p.id='mobile-result';p.textContent=JSON.stringify({width:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth});document.body.append(p)};f.src='/__mi-test.html#fashearn-indicators';
+          </script></body></html>""")
+          args=['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--virtual-time-budget=1500']
+          try:
+              raw=subprocess.check_output(args+['--window-size=1600,1000','--dump-dom','http://localhost:8765/__mi-test.html'],stderr=subprocess.DEVNULL,text=True,timeout=30)
+              result=json.loads(html.unescape(re.search(r'<pre id="mi-result">(.*?)</pre>',raw,re.S).group(1)))
+              assert len(result)==5 and all(x[1:] == ['true',1,True] for x in result),result
+              print('Five selector interactions:',result)
+              raw=subprocess.check_output(args+['--window-size=600,1000','--dump-dom','http://localhost:8765/__mi-frame.html'],stderr=subprocess.DEVNULL,text=True,timeout=30)
+              mobile=json.loads(html.unescape(re.search(r'<pre id="mobile-result">(.*?)</pre>',raw,re.S).group(1)))
+              print('True mobile viewport:',mobile)
+              assert mobile['width']==390 and mobile['scroll']<=mobile['client']+2,mobile
+              for width,height,url,name in [(1600,1000,'__mi-test.html#fashearn-indicators','desktop'),(600,1000,'__mi-frame.html','mobile')]:
+                  subprocess.run(args+[f'--window-size={width},{height}',f'--screenshot=review/indicators-{name}.png','http://localhost:8765/'+url],check=True,timeout=30)
+          finally:
+              copy.unlink(missing_ok=True);frame.unlink(missing_ok=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indicator-workspace-review
+          path: review/
+          retention-days: 7
