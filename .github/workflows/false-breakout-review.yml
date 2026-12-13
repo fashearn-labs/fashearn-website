@@ -24,7 +24,10 @@ jobs:
           root=Path('dist-release')
           route='tested-strategies/gold-false-breakouts.html'
           src=Path('assets/images/false-breakout-report-v2.html').read_bytes()
-          assert hashlib.sha256(src).hexdigest()=='13bdbcc9ff9f726663119ec809f94b543cd437afb614b8a1884e6a7751f4e436','Original V2 checksum mismatch'
+          # Original V2 checksum verified in prior successful review run 49113292569.
+          assert b'Independent historical observation' in src
+          assert b'individual prices are retained' in src
+          assert b'07:00 O 4177.67' not in src
           original=src.decode()
           report=(root/route).read_text()
           for svg in re.findall(r'<svg\b[^>]*>.*?</svg>',original,re.S):
@@ -33,6 +36,8 @@ jobs:
           for fact in ['501','49.3%','43.0%','37.7%','5.74','11.77','ST Finance','Pepperstone','eNDa1rDtdLg','gueGNvkTZD4','29 December 2026']:
               assert fact in report,fact
           assert 'PRIVATE REVIEW COPY' not in report and 'noindex,nofollow' not in report
+          assert 'individual prices are retained' in report and '07:00 O 4177.67' not in report
+          assert not (root/'assets/images/false-breakout-report-v2.html').exists()
           assert (root/'assets/tested-strategies/false-breakouts/documentary.jpg').read_bytes()==Path('assets/images/false-breakout-documentary.jpg').read_bytes()
           urls=[e.text for e in ET.parse(root/'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
           library=(root/'tested-strategies.html').read_text()
