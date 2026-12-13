@@ -49,7 +49,7 @@ jobs:
             checks.push([b.dataset.miView,b.getAttribute('aria-pressed'),document.querySelectorAll('.mi-detail:not([hidden])').length,!document.getElementById('mi-'+b.dataset.miView).hidden]);
           }
           document.querySelector('[data-mi-view=wave]').click();
-          const p=document.createElement('pre');p.id='mi-result';p.textContent=JSON.stringify(checks);document.body.append(p);
+          const p=document.createElement('pre');p.id='mi-result';p.hidden=true;p.textContent=JSON.stringify(checks);document.body.append(p);
           </script>"""
           copy.write_text(src.replace('</body>',test+'</body>'))
           frame=root/'__mi-frame.html'
