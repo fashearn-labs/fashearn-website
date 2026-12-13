@@ -1,0 +1,53 @@
+name: Gold Live collector provider preflight
+on:
+  push:
+    branches: [review/gold-live-connector-20261213]
+    paths: [.github/workflows/gold-live-collector-preflight.yml]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate response contract without storing or printing raw prices
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, json, datetime, math
+          def get(path):
+              with urllib.request.urlopen(urllib.request.Request('https://biquote.io'+path,headers={'User-Agent':'Fashearn-Labs-Preflight/1.0'}),timeout=15) as r:
+                  return json.load(r)
+          def stamp(s):
+              d=datetime.datetime.fromisoformat(s.replace('Z','+00:00'))
+              assert d.utcoffset()==datetime.timedelta(0)
+              return int(d.timestamp())
+          def metadata(q):
+              return {k:q.get(k) for k in ['symbol','source','timestamp','marketState','stale','quoteAgeSeconds']}
+          before=get('/api/XAUUSD')
+          print('Gold before:',json.dumps(metadata(before)))
+          for tf,step,limit in [('1m',60,301),('5m',300,289),('15m',900,193),('30m',1800,193),('1h',3600,169),('4h',14400,181),('1d',86400,501)]:
+              p=get('/api/XAUUSD/ohlc?'+urllib.parse.urlencode({'interval':tf,'limit':limit}))
+              asof=int(datetime.datetime.now(datetime.timezone.utc).timestamp())
+              assert p['symbol']=='XAUUSD' and p['interval']==tf
+              seen=set(); closed=[]; provisional=0
+              for b in p['bars']:
+                  t=stamp(b['openTime']); assert t%step==0 and t<=asof and t not in seen
+                  seen.add(t); assert type(b['isOpen']) is bool
+                  o,h,l,c=[float(b[k]) for k in ['open','high','low','close']]
+                  assert all(math.isfinite(v) and v>0 for v in [o,h,l,c]) and l<=min(o,c)<=max(o,c)<=h
+                  if b['isOpen']: provisional+=1
+                  else:
+                      assert t+step<=asof
+                      closed.append(t)
+              assert closed
+              print('Series:',tf,'completed',len(closed),'provisional',provisional,'latest completed',datetime.datetime.fromtimestamp(max(closed),datetime.timezone.utc).isoformat())
+          after=get('/api/XAUUSD')
+          assert before['source']==after['source']
+          print('Gold after:',json.dumps(metadata(after)))
+          try:
+              q=get('/api/DXY')
+              p=get('/api/DXY/ohlc?interval=1h&limit=169')
+              print('DXY:',json.dumps(metadata(q)),'completed H1',sum(b.get('isOpen') is False for b in p['bars']))
+          except Exception as e:
+              print('DXY unavailable:',type(e).__name__,str(e))
+          PY
