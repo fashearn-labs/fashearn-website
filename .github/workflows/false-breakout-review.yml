@@ -45,10 +45,16 @@ jobs:
               asian=(root/'tested-strategies/gold-asian-range.html').read_text()
               for fact in ['1,135','96.04%','95.77%','35.41%','39.20%','20.66%','80.65%','20.93%','27 December 2026, 12:00 GMT','not independently established']:
                   assert fact in asian,fact
-              assert library.count('class="rc-panel ar-summary"')==2
+              assert 'class="rc-panel ar-summary"' not in library
+              assert '/assets/tested-strategies/false-breakouts/research-preview.svg' in library
+              assert '/assets/tested-strategies/asian-range/documentary.webp' in library
+              assert '/assets/tested-strategies/asian-range/research-preview.svg' in library
+              assert (root/'assets/tested-strategies/asian-range/documentary.webp').read_bytes()==Path('assets/images/asian-range-documentary.webp').read_bytes()
               assert '<iframe' not in asian
               assert (root/'assets/tested-strategies/asian-range/research-preview.svg').is_file()
-              assert '/assets/asian-range.css' in library
+              assert '/assets/gold-2027-research.css' in asian
+              assert 'class="research-case g27"' in asian
+              assert 'class="g27-hero"' in asian
           class Links(HTMLParser):
               def __init__(self):
                   super().__init__();self.nav=False;self.active=[];self.links=[];self.ids=set()
