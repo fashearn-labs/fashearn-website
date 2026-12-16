@@ -726,5 +726,8 @@ require('./add-gold-2027.cjs')({fs,path,repo,out,write,researchPage,escape});
 // False Breakouts approved report V2, before the shared layout pass.
 require('./add-false-breakouts.cjs')({fs,path,repo,out,write,researchPage,escape});
 
+// December 16 research library consistency and Asian session evidence.
+require('./add-asian-range.cjs')({fs,path,repo,out,write,researchPage,escape});
+
 // Shared trading website layout — review only.
 require('./add-shared-polish.cjs')({fs,path,out,write});
