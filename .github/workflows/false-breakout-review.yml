@@ -1,7 +1,7 @@
 name: False Breakout website review
 on:
   push:
-    branches: [review/false-breakouts-20261213]
+    branches: [review/false-breakouts-20261213, review/tested-strategies-asian-range-2026-12-16]
 permissions:
   contents: read
 jobs:
@@ -41,6 +41,14 @@ jobs:
           assert (root/'assets/tested-strategies/false-breakouts/documentary.jpg').read_bytes()==Path('assets/images/false-breakout-documentary.jpg').read_bytes()
           urls=[e.text for e in ET.parse(root/'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
           library=(root/'tested-strategies.html').read_text()
+          if 'gold-asian-range.html' in library:
+              asian=(root/'tested-strategies/gold-asian-range.html').read_text()
+              for fact in ['1,135','96.04%','95.77%','35.41%','39.20%','20.66%','80.65%','20.93%','27 December 2026, 12:00 GMT','not independently established']:
+                  assert fact in asian,fact
+              assert library.count('class="rc-panel ar-summary"')==2
+              assert '<iframe' not in asian
+              assert (root/'assets/tested-strategies/asian-range/research-preview.svg').is_file()
+              assert '/assets/asian-range.css' in library
           class Links(HTMLParser):
               def __init__(self):
                   super().__init__();self.nav=False;self.active=[];self.links=[];self.ids=set()
@@ -73,7 +81,7 @@ jobs:
                   if not dest.is_file():issues.append((rel,link))
           print('Checked research routes:',*[str(p.relative_to(root)) for p in pages],sep='\n')
           print('Local link issues:',issues)
-          assert not [i for i in issues if i[0]==route],issues
+          assert not [i for i in issues if i[0] in (route,'tested-strategies/gold-asian-range.html')],issues
           PY
       - name: Browser screenshots and responsive report check
         run: |
@@ -106,6 +114,15 @@ jobs:
               print('True 390 CSS pixel viewport:',result)
               assert result['width']==390 and result['art']>0 and result['scroll']<=result['client']+2,result
               subprocess.run(args+['--screenshot=review/false-breakouts-true390.png',url],check=True,timeout=35)
+              if (root/'tested-strategies/gold-asian-range.html').exists():
+                  for page in ['tested-strategies.html','tested-strategies/gold-asian-range.html']:
+                      extra=test.replace("'/tested-strategies/gold-false-breakouts.html'",repr('/'+page)).replace("art:d.querySelector('.fb-art img')?.naturalWidth||0","art:d.querySelector('img[src*=asian-range]')?.naturalWidth||0")
+                      tmp.write_text(extra)
+                      raw=subprocess.check_output(args+['--dump-dom',url],stderr=subprocess.DEVNULL,text=True,timeout=30)
+                      result=json.loads(html.unescape(re.search(r'<pre id="fb-check">(.*?)</pre>',raw,re.S).group(1)))
+                      print('True mobile viewport',page,result)
+                      assert result['width']==390 and result['art']>0 and result['scroll']<=result['client']+2,result
+                      subprocess.run(args+['--screenshot=review/'+Path(page).stem+'-true390.png',url],check=True,timeout=35)
           finally:tmp.unlink(missing_ok=True)
           PY
       - uses: actions/upload-artifact@v4
