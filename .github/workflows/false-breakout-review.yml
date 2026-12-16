@@ -131,6 +131,31 @@ jobs:
                       subprocess.run(args+['--screenshot=review/'+Path(page).stem+'-true390.png',url],check=True,timeout=35)
           finally:tmp.unlink(missing_ok=True)
           PY
+      - name: Inspect complete research library and chart layout
+        if: github.ref_name == 'review/tested-strategies-asian-range-2026-12-16'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess,json,re,html
+          root=Path('dist-release')
+          check=root/'__layout-review.html'
+          check.write_text("""<!doctype html><html><body style="margin:0"><iframe id="frame" style="width:1600px;height:900px;border:0"></iframe><script>
+          const f=document.querySelector('iframe');
+          f.onload=()=>{const d=f.contentDocument;const cards=[...d.querySelectorAll('.rc-library-card')];const result=cards.map(c=>{const figs=[...c.querySelectorAll('.rc-library-previews figure')],metrics=c.querySelectorAll('.rc-metric'),r=figs.map(x=>x.getBoundingClientRect());return {title:c.querySelector('h3')?.textContent,figures:figs.length,metrics:metrics.length,sameRow:r.length===2&&Math.abs(r[0].top-r[1].top)<2,equalWidth:r.length===2&&Math.abs(r[0].width-r[1].width)<2}});let p=document.createElement('pre');p.id='layout';p.textContent=JSON.stringify(result);document.body.append(p);};
+          f.src='/tested-strategies.html';
+          </script></body></html>""")
+          chrome=['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars','--virtual-time-budget=3000']
+          try:
+              raw=subprocess.check_output(chrome+['--dump-dom','http://localhost:8765/__layout-review.html'],text=True,stderr=subprocess.DEVNULL,timeout=30)
+              result=json.loads(html.unescape(re.search(r'<pre id="layout">(.*?)</pre>',raw,re.S).group(1)))
+              print('Research library layout',result)
+              assert len(result)==9,result
+              for card in result:
+                  assert card['figures']==2 and card['metrics']==4 and card['sameRow'] and card['equalWidth'],card
+              for page,height in [('tested-strategies.html',2900),('tested-strategies/gold-asian-range.html',5000)]:
+                  subprocess.run(chrome+['--window-size=1600,'+str(height),'--screenshot=review/'+Path(page).stem+'-extended.png','http://localhost:8765/'+page],check=True,timeout=40)
+          finally:check.unlink(missing_ok=True)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: false-breakout-review
