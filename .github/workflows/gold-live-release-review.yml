@@ -1,0 +1,97 @@
+name: Gold Live production release verification
+on:
+  push:
+    branches: [review/gold-live-release-2026-12-21]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-protected-handlers.cjs
+      - name: Build and compare baseline and approved publication
+        run: |
+          node scripts/prepare-informational-release.cjs --require-business-details --gold-live-baseline
+          mkdir -p work
+          mv dist-release work/gold-live-baseline
+          node scripts/prepare-informational-release.cjs --require-business-details
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, xml.etree.ElementTree as ET
+          base=Path('work/gold-live-baseline'); prod=Path('dist-release')
+          files=lambda p:{x.relative_to(p) for x in p.rglob('*') if x.is_file()}
+          assert files(prod)-files(base)=={Path('gold-live.html')}
+          assert not files(base)-files(prod)
+          nav='<a href="/gold-live.html">Gold Live</a>'
+          cta='<a href="/gold-live.html" style="border:1px solid #518d79;border-radius:8px;padding:9px 12px;color:#9af4d4;background:#16352f;font-weight:650">Open Gold Live →</a>'
+          legal={'privacy/index.html':'Gold Live market data','cookies/index.html':'Optional Gold Live market data','terms/index.html':'Gold Live research workspace'}
+          count=0
+          for f in files(base):
+              prior=(base/f).read_bytes(); new=(prod/f).read_bytes()
+              if prior==new:continue
+              if str(f)=='sitemap.xml':
+                  assert new.decode().replace('  <url><loc>https://fashearn.io/gold-live.html</loc></url>\n','').encode()==prior
+                  continue
+              assert f.suffix=='.html',f
+              p=prior.decode(); n=new.decode()
+              assert n.count(nav)==1,f
+              n=n.replace(nav,'');count+=1
+              if str(f)=='market-intelligence.html':
+                  assert n.count(cta)==1
+                  n=n.replace(cta,'')
+              if str(f) in legal:
+                  patt=r'<section class="legal-copy"[^>]*><h2>'+re.escape(legal[str(f)])+r'</h2>[\s\S]*?</section>'
+                  n,k=re.subn(patt,'',n)
+                  assert k==1,f
+              assert n==p,f
+          assert count==23,count
+          h=(prod/'gold-live.html').read_text()
+          script=lambda page: re.search(r'<script>([\s\S]*?)</script>',page).group(1)
+          before=script(Path('gold-live-review/gold-live.html').read_text())
+          old="const localReview=location.protocol==='file:'||['127.0.0.1','localhost','[::1]'].includes(location.hostname);"
+          gate=old[:-1]+"||['https://fashearn.io','https://www.fashearn.io'].includes(location.origin);"
+          expected=before.replace(old,gate).replace('PRIVATE TEST · M5 AS OF ','COMPLETED M5 AS OF ').replace('Private connection passed. Only completed bars are used. ','Connection checked. Only completed bars are used. ').replace("'This review cannot connect when hosted. Use the local review only.','LOCAL REVIEW ONLY','Disabled'","'Connect on fashearn.io or a local review.','CONNECTION NOT AVAILABLE','Disabled'")
+          assert script(h)==expected,'Data or connection logic changed unexpectedly'
+          assert 'aria-current="page">Gold Live</a>' in h and 'connect-src https://biquote.io' in h
+          assert 'noindex,nofollow' not in h and 'PRIVATE WEBSITE REVIEW' not in h and 'LOCAL REVIEW ONLY' not in h
+          assert 'INDICATIVE MARKET DATA' in h and 'Biquote privacy policy' in h and '57.1% · 84/147' in h
+          urls=[e.text for e in ET.parse(prod/'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+          assert urls.count('https://fashearn.io/gold-live.html')==1
+          print('PASS: 23 existing navigation-only updates, targeted legal/CTA/sitemap additions, one new page, protected assets unchanged, exact approved data logic retained.')
+          PY
+      - name: Verify connection origin allowlist
+        run: |
+          node - <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const p=fs.readFileSync('dist-release/gold-live.html','utf8');
+          const gate=p.match(/const localReview=(.*);/)[1];
+          for(const [url,allowed] of [['https://fashearn.io/gold-live.html',true],['https://www.fashearn.io/',true],['http://fashearn.io/',false],['https://preview.pages.dev/',false],['https://fashearn.io.example.com/',false],['http://127.0.0.1:8765/',true],['file:///C:/gold-live.html',true]])assert.equal(vm.runInNewContext(gate,{location:new URL(url)}),allowed,url);
+          console.log('PASS: HTTPS public origins, local testing; no arbitrary hosted origin.');
+          JS
+      - name: Verify actual browser desktop and mobile production layout without live requests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist-release >/tmp/gold-review-server.log 2>&1 &
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess,time,re,html,json
+          root=Path('dist-release')
+          time.sleep(1)
+          checker=root/'__layout_check.html'
+          chrome=['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars','--window-size=1700,1100','--virtual-time-budget=2000','--dump-dom']
+          try:
+              for width in (1600,390):
+                  checker.write_text("""<!doctype html><html><body style="margin:0"><iframe title="Test viewport" style="display:block;width:WIDTHpx;height:900px;border:0" src="/gold-live.html"></iframe><script>
+                  const f=document.querySelector('iframe');f.onload=()=>{const d=f.contentDocument,w=f.contentWindow;const p=d.querySelector('#chart');const r=document.createElement('pre');r.id='result';r.textContent=JSON.stringify({width:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,canvas:p.getBoundingClientRect().width,connection:d.querySelector('#connectionMode').textContent,active:d.querySelector('nav a[aria-current]').getAttribute('href'),connected:d.querySelector('#successCount').textContent});document.body.append(r);};
+                  </script></body></html>""".replace('WIDTH',str(width)))
+                  raw=subprocess.check_output(chrome+['http://127.0.0.1:8765/__layout_check.html'],stderr=subprocess.DEVNULL,text=True,timeout=40)
+                  m=re.search(r'<pre id="result">(.*?)</pre>',raw,re.S)
+                  assert m,raw[-2000:]
+                  check=json.loads(html.unescape(m.group(1)));print(check)
+                  assert check['width']==width and check['scroll']<=check['client']+2 and check['canvas']>100,check
+                  assert 'NOT CONNECTED' in check['connection'] and check['active']=='/gold-live.html' and check['connected']=='0',check
+          finally:checker.unlink(missing_ok=True)
+          PY
