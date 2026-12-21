@@ -1,0 +1,74 @@
+name: Gold Live isolated website review
+on:
+  push:
+    branches: [review/gold-live-local-2026-12-21]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-protected-handlers.cjs
+      - run: node scripts/prepare-informational-release.cjs --require-business-details
+      - run: node scripts/build-gold-live-review.cjs
+      - name: Verify release isolation and review navigation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import re
+          release=Path('dist-release'); review=Path('work/gold-live-private-review')
+          assert not (release/'gold-live.html').exists()
+          assert '/gold-live.html' not in (release/'market-intelligence.html').read_text()
+          assert 'gold-live.html' not in (release/'sitemap.xml').read_text()
+          page=(review/'gold-live.html').read_text()
+          assert 'aria-current="page">Gold Live</a>' in page
+          assert 'LOCAL REVIEW ONLY' in page and 'if(!localReview||busy||document.hidden)return' in page
+          assert 'noindex,nofollow' in page and 'connect-src https://biquote.io' in page
+          assert 'Open Gold Live' in (review/'market-intelligence.html').read_text()
+          assert 'Gold Live private review' in (review/'privacy/index.html').read_text()
+          for text in ['57.1% · 84/147','15.6% · 15/96','4.3% · 3/70','0.0% · 0/23','Successful checks']:
+              assert text in page, text
+          class Nav(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.inside=False;self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='nav' and a.get('aria-label')=='Main':self.inside=True
+                  if self.inside and tag=='a':self.links.append(a)
+              def handle_endtag(self,tag):
+                  if tag=='nav':self.inside=False
+          for f in review.rglob('*.html'):
+              n=Nav();n.feed(f.read_text(errors='replace'))
+              if not any(a.get('href')=='/market-intelligence.html' for a in n.links):continue
+              assert sum(a.get('href')=='/gold-live.html' for a in n.links)==1,f
+              assert sum(bool(a.get('aria-current')) for a in n.links)<=1,f
+          print('PASS: baseline unchanged, local-only connection gate, navigation and 2026 research.')
+          PY
+      - name: Verify actual browser desktop and mobile layout without live requests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory work/gold-live-private-review >/tmp/gold-review-server.log 2>&1 &
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess,time,re,html,json
+          root=Path('work/gold-live-private-review')
+          time.sleep(1)
+          checker=root/'__layout_check.html'
+          chrome=['google-chrome','--headless','--no-sandbox','--disable-dev-shm-usage','--hide-scrollbars','--window-size=1700,1100','--virtual-time-budget=2000','--dump-dom']
+          try:
+              for width in (1600,390):
+                  checker.write_text("""<!doctype html><html><body style="margin:0"><iframe title="Test viewport" style="display:block;width:WIDTHpx;height:900px;border:0" src="/gold-live.html"></iframe><script>
+                  const f=document.querySelector('iframe');f.onload=()=>{const d=f.contentDocument,w=f.contentWindow;const p=d.querySelector('#chart');const r=document.createElement('pre');r.id='result';r.textContent=JSON.stringify({width:w.innerWidth,client:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,canvas:p.getBoundingClientRect().width,connection:d.querySelector('#connectionMode').textContent,active:d.querySelector('nav a[aria-current]').getAttribute('href'),connected:d.querySelector('#successCount').textContent});document.body.append(r);};
+                  </script></body></html>""".replace('WIDTH',str(width)))
+                  raw=subprocess.check_output(chrome+['http://127.0.0.1:8765/__layout_check.html'],stderr=subprocess.DEVNULL,text=True,timeout=40)
+                  m=re.search(r'<pre id="result">(.*?)</pre>',raw,re.S)
+                  assert m,raw[-2000:]
+                  check=json.loads(html.unescape(m.group(1)));print(check)
+                  assert check['width']==width and check['scroll']<=check['client']+2 and check['canvas']>100,check
+                  assert 'NOT CONNECTED' in check['connection'] and check['active']=='/gold-live.html' and check['connected']=='0',check
+          finally:checker.unlink(missing_ok=True)
+          PY
