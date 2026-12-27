@@ -15,8 +15,8 @@ module.exports=({fs,path,repo,out,write,researchPage,escape:e})=>{
   write(art,fs.readFileSync(path.join(root,s.id+'.webp')));
   const pic='<img src="/'+art+'" alt="" width="960" height="540" '+(i?'loading="lazy"':'fetchpriority="high"')+'>';
   const label='<div class="gl-label">'+e(s.category)+'</div>';
-  const watch=s.video?video(s.video,'Watch our documentary'):'';
-  const release=s.schedule&&!s.video?'<p class="rc-small">'+e(s.schedule)+'</p>':'';
+  const watch=s.video?video(s.video,s.schedule?'View on YouTube':'Watch our documentary'):'';
+  const release=s.schedule?'<p class="rc-small">'+e(s.schedule)+'</p>':'';
   const table='<div class="rc-table"><table><caption>'+e(s.caption)+'</caption><thead><tr>'+s.columns.map(x=>'<th scope="col">'+e(x)+'</th>').join('')+'</tr></thead><tbody>'+s.rows.map(([name,...r])=>'<tr><th scope="row">'+e(name)+'</th>'+r.map(x=>'<td>'+e(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   const next=studies[(i+1)%studies.length];
   const body='<article class="research-case gl-report"><a href="/tested-strategies">← All investigations</a><section class="gl-lead"><div>'+label+'<h1>'+e(s.title)+'</h1><p>'+e(s.summary)+'</p>'+release+'<div class="rc-actions">'+watch+(s.source?video(s.source,'Original tutorial'):'')+'</div></div>'+pic+'</section>'+

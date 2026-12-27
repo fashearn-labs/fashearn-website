@@ -14,7 +14,11 @@ for(const s of studies){
  assert(!/noindex|private review/i.test(page));
  assert(page.includes('href="/gold-live.html"'));
  assert(s.rows.every(row=>row.length===s.columns.length));
- assert(!s.video||(!s.schedule&&s.video!==s.source&&page.includes('youtu.be/'+s.video)&&library.includes('youtu.be/'+s.video)));
+ assert(!s.video||(s.video!==s.source&&page.includes('youtu.be/'+s.video)&&library.includes('youtu.be/'+s.video)));
+ if(s.schedule) for(const html of [page,library]){
+  assert(html.includes(s.schedule));
+  if(s.video) assert(html.includes('youtu.be/'+s.video+'">View on YouTube'));
+ }
  for(const [,url] of page.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)){
   const f=path.join(root,url);
   assert(fs.existsSync(f)||fs.existsSync(f+'.html'),url);
