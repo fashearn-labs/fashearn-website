@@ -739,3 +739,31 @@ require('./add-shared-polish.cjs')({fs,path,out,write});
 
 // Gold Live: approved integrated research workspace; isolated baseline available for release comparison.
 if(!process.argv.includes('--gold-live-baseline'))require('./add-gold-live-publication.cjs')({fs,path,repo,out,write});
+
+// Use Cloudflare Pages' public URLs after all generators have finished using file names.
+{
+ const origin='https://fashearn.io';
+ const sitemap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
+ const routes=new Map();
+ for(const [,url] of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)){
+  if(!url.startsWith(origin+'/'))throw Error('Unexpected sitemap origin');
+  const route=url.slice(origin.length);
+  routes.set(route,route.replace(/\.html$/,''));
+ }
+ if(!routes.size||new Set(routes.values()).size!==routes.size)throw Error('Invalid public routes');
+ const navStyles=css=>css.replaceAll('[href="/strategy-studio.html"]',':is([href="/strategy-studio"],[href="/strategy-studio.html"])');
+ for(const file of ['assets/home-polish.css','assets/shared-polish.css']){
+  write(file,navStyles(fs.readFileSync(path.join(out,file),'utf8')));
+ }
+ for(const [route,clean] of routes){
+  const file=route.slice(1)+(route.endsWith('/')?'index.html':'');
+  const html=fs.readFileSync(path.join(out,file),'utf8');
+  if(!html.includes('<link rel="canonical" href="'+origin+route+'"'))throw Error('Check canonical on '+file);
+  const updated=html.replace(/<style[^>]*>[\s\S]*?<\/style>/g,navStyles).replace(/<(?:link rel="canonical"|meta property="og:url"|a\s)[^>]*>/g,tag=>
+   tag.replace(/((?:href|content)="(?:https:\/\/fashearn\.io)?)(\/[^"?#]*\.html)(?=["?#])/g,
+    (_,prefix,target)=>prefix+(routes.get(target)||target)));
+  if(!updated.includes('<link rel="canonical" href="'+origin+clean+'"'))throw Error('Failed canonical on '+file);
+  if(updated!==html)write(file,updated);
+ }
+ write('sitemap.xml',sitemap.replace(/\.html<\/loc>/g,'</loc>'));
+}

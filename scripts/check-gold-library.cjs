@@ -8,11 +8,11 @@ assert(!/video (pending|not yet published)/i.test(library));
 assert.strictEqual((library.match(/class="gl-study"/g)||[]).length,studies.length);
 for(const s of studies){
  const file='tested-strategies/'+s.slug+'.html',page=read(file);
- assert(library.includes('/'+file));
- assert.strictEqual(map.split('/'+file+'</loc>').length,2);
+ assert(library.includes('/tested-strategies/'+s.slug+'"'));
+ assert.strictEqual(map.split('/tested-strategies/'+s.slug+'</loc>').length,2);
  assert.strictEqual((page.match(/<h1>/g)||[]).length,1);
  assert(!/noindex|private review/i.test(page));
- assert(page.includes('href="/gold-live.html"'));
+ assert(page.includes('href="/gold-live"'));
  assert(s.rows.every(row=>row.length===s.columns.length));
  assert(!s.video||(s.video!==s.source&&page.includes('youtu.be/'+s.video)&&library.includes('youtu.be/'+s.video)));
  if(s.schedule) for(const html of [page,library]){
