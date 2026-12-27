@@ -787,3 +787,19 @@ if(!process.argv.includes('--gold-live-baseline'))require('./add-gold-live-publi
   write(file,html);
  }
 }
+
+// Homepage social preview. Keep the artwork out of the visible page and its load path.
+{
+ const image='assets/images/gold-research-social.jpg';
+ write(image,fs.readFileSync(path.join(repo,image)));
+ const url='https://fashearn.io/'+image;
+ const alt='Fashearn Labs — Gold Research. Real Evidence. Heart beside gold bars and an illustrative candlestick chart.';
+ const home=fs.readFileSync(path.join(out,'index.html'),'utf8');
+ const [topic,summary]=require('../research/search-metadata.json')['/'];
+ const tags=[
+  ['og:image',url],['og:image:type','image/jpeg'],['og:image:width','1734'],['og:image:height','907'],['og:image:alt',alt],
+  ['twitter:card','summary_large_image'],['twitter:image',url],['twitter:image:alt',alt],
+  ['twitter:title',topic+' | Fashearn Labs'],['twitter:description',summary]
+ ].map(([key,value])=>'<meta '+(key.startsWith('og:')?'property':'name')+'="'+key+'" content="'+escape(value)+'">').join('\n');
+ write('index.html',home.replace('</head>',()=>tags+'\n</head>'));
+}
