@@ -788,18 +788,22 @@ if(!process.argv.includes('--gold-live-baseline'))require('./add-gold-live-publi
  }
 }
 
-// Homepage social preview. Keep the artwork out of the visible page and its load path.
-{
- const image='assets/images/gold-research-social.jpg';
+// Social previews are metadata only.
+for(const [route,file,art,alt] of [
+ ['/', 'index.html','gold-research','Fashearn Labs — Gold Research. Real Evidence. Heart beside gold bars and an illustrative candlestick chart.'],
+ ['/tested-strategies','tested-strategies.html','tested-strategies','Gold strategies. Do they work? Heart beside a magnifying glass over an illustrative candlestick chart.']
+]){
+ const image='assets/images/'+art+'-social.jpg';
  write(image,fs.readFileSync(path.join(repo,image)));
  const url='https://fashearn.io/'+image;
- const alt='Fashearn Labs — Gold Research. Real Evidence. Heart beside gold bars and an illustrative candlestick chart.';
- const home=fs.readFileSync(path.join(out,'index.html'),'utf8');
- const [topic,summary]=require('../research/search-metadata.json')['/'];
+ const page=fs.readFileSync(path.join(out,file),'utf8');
+ const [topic,summary]=require('../research/search-metadata.json')[route];
  const tags=[
+  ['og:type','website'],['og:site_name','Fashearn Labs'],['og:url','https://fashearn.io'+route],
+  ['og:title',topic+' | Fashearn Labs'],['og:description',summary],
   ['og:image',url],['og:image:type','image/jpeg'],['og:image:width','1734'],['og:image:height','907'],['og:image:alt',alt],
   ['twitter:card','summary_large_image'],['twitter:image',url],['twitter:image:alt',alt],
   ['twitter:title',topic+' | Fashearn Labs'],['twitter:description',summary]
- ].map(([key,value])=>'<meta '+(key.startsWith('og:')?'property':'name')+'="'+key+'" content="'+escape(value)+'">').join('\n');
- write('index.html',home.replace('</head>',()=>tags+'\n</head>'));
+ ].filter(([key])=>!page.includes('="'+key+'"')).map(([key,value])=>'<meta '+(key.startsWith('og:')?'property':'name')+'="'+key+'" content="'+escape(value)+'">').join('\n');
+ write(file,page.replace('</head>',()=>tags+'\n</head>'));
 }
