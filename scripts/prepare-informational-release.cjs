@@ -767,3 +767,23 @@ if(!process.argv.includes('--gold-live-baseline'))require('./add-gold-live-publi
  }
  write('sitemap.xml',sitemap.replace(/\.html<\/loc>/g,'</loc>'));
 }
+
+// Search copy is keyed by the public canonical route, independent of the visible headline.
+{
+ const metadata=require('../research/search-metadata.json');
+ const sitemap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
+ const titles=new Set(),descriptions=new Set();
+ for(const [route,[topic,summary]] of Object.entries(metadata)){
+  if(!sitemap.includes('<loc>https://fashearn.io'+route+'</loc>'))throw Error('Unknown search route '+route);
+  const file=route==='/'?'index.html':route.slice(1)+'.html';
+  const title=escape(topic+' | Fashearn Labs'),description=escape(summary);
+  if(!topic||!summary||titles.has(title)||descriptions.has(description))throw Error('Invalid search copy '+route);
+  titles.add(title);descriptions.add(description);
+  let html=fs.readFileSync(path.join(out,file),'utf8');
+  html=html.replace(/<title>[^<]*<\/title>/,()=>'<title>'+title+'</title>')
+   .replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*"/g,(_,start)=>start+description+'"')
+   .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*"/g,(_,start)=>start+title+'"');
+  if(!html.includes('<title>'+title+'</title>')||!html.includes('name="description" content="'+description+'"'))throw Error('Missing search metadata '+route);
+  write(file,html);
+ }
+}

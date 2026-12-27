@@ -1,0 +1,82 @@
+{
+  "/": [
+    "Gold Trading Research & Free Trading Tools",
+    "Explore XAU/USD charts, independent gold strategy tests and free trading calculators. Compare MT5 backtests and review the evidence behind trading tutorials."
+  ],
+  "/gold-live": [
+    "Gold Live – XAU/USD Chart & Asian Range",
+    "Follow gold on a five-minute chart with completed candles. Compare the Asian range, previous UTC close and typical daily range using indicative prices."
+  ],
+  "/tested-strategies": [
+    "Gold Trading Strategies Tested on XAU/USD",
+    "Explore independent gold backtests. Compare the original tutorials with our trading rules, simulated results and limitations for each strategy."
+  ],
+  "/strategy-studio": [
+    "Strategy Studio for Windows – Trading Research",
+    "Capture chart examples and timestamped transcripts from trading tutorials. Use Strategy Studio to organise the evidence before you test the rules."
+  ],
+  "/software": [
+    "Trading Software & Indicators",
+    "Explore Strategy Studio for Windows and see which trading research tools are available now and which indicators are still in development."
+  ],
+  "/about": [
+    "About Us & Contact Support",
+    "Learn how Fashearn Labs researches trading strategies and find contact details for website and Strategy Studio support."
+  ],
+  "/turn-trading-tutorial-into-strategy": [
+    "How to Test a Trading Tutorial in Four Steps",
+    "Turn a trading video into rules you can test. Capture chart examples, check the presenter’s wording and flag assumptions before running a backtest."
+  ],
+  "/tested-strategies/001-gold-golden-cross": [
+    "Gold Golden Cross Backtest – CodeTrading",
+    "We tested CodeTrading’s 50/200 moving average crossover on hourly gold prices. Compare 52 simulated trades with the original results."
+  ],
+  "/tested-strategies/002-gold-opening-range-breakout": [
+    "Trade with Pat’s 15-Minute Gold Breakout",
+    "We tested 52 gold opening range breakout setups. See how the retest rules, target choice and backup entries affect the interpretation of the results."
+  ],
+  "/tested-strategies/003-gold-scalping": [
+    "The Moving Average’s 5-Minute Gold Scalping Test",
+    "We checked two tutorials and simulated 64 gold scalping setups. See how the 30-minute holding rule compares with an RSI-based exit."
+  ],
+  "/tested-strategies/004-gold-h4-breakout": [
+    "Transparent FX Academy’s H4 Gold Breakout Test",
+    "Could a simulated $10,000 account quadruple? Review 177 gold trades, the drawdown and a run of 23 consecutive losses in this four-hour breakout test."
+  ],
+  "/tested-strategies/006-gold-liquidity-sweep": [
+    "Gold Liquidity Sweeps – Four Years of Tests",
+    "Compare gold liquidity sweep rules with EMA and fair value gap filters. See where the tutorial’s examples differ and why some samples were too small."
+  ],
+  "/tested-strategies/007-gold-atr-retest": [
+    "Does an ATR Filter Improve Gold Retests?",
+    "A volatility filter improved simulated gold support and resistance retests. See why the gain disappeared when we doubled the assumed spread."
+  ],
+  "/tested-strategies/gold-2027-research": [
+    "Gold in 2027 – What Historical Data Can Tell Us",
+    "Explore six months of gold research on previous-close revisits, volatility and breakouts. Find the Gold 2027 documentary and the Heart of Gold special."
+  ],
+  "/tested-strategies/gold-false-breakouts": [
+    "Gold False Breakouts – Is Confirmation Worth It?",
+    "We studied 501 gold price crossings. See how waiting for confirmation changes the entry price and how far gold moved afterwards."
+  ],
+  "/tested-strategies/gold-asian-range": [
+    "Gold After the Asian Session – 1,135 Sessions",
+    "How often did gold break the Asian range, return inside it or reach the opposite boundary? Explore the evidence from 1,135 sessions."
+  ],
+  "/tested-strategies/gold-sweep-transparent-fx": [
+    "Transparent FX Academy’s New York Gold Sweep",
+    "Only 42 of 240 simulated gold buys hit the target. See how a 6R target covered 156 stop-outs and why adding sell trades reduced the overall return."
+  ],
+  "/tested-strategies/brad-goh-gold-supply-demand": [
+    "Brad Goh’s Gold Supply and Demand Strategy",
+    "Does waiting for a candle to close change the result? Compare two entry timings in our rule-based test of Brad Goh’s gold setup."
+  ],
+  "/tested-strategies/gold-market-clock": [
+    "When Does Gold Move Most? 19,295 Hours Tested",
+    "Compare hourly gold price ranges in UK time. See which hours had the largest median moves and why activity alone tells you little about direction."
+  ],
+  "/tested-strategies/gold-average-daily-range": [
+    "Gold Average Daily Range – Is the Move Over?",
+    "What happened after gold reached its average daily range by noon in London? See how often the range expanded further by 5 pm."
+  ]
+}
