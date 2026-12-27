@@ -4,6 +4,7 @@
     "title":"How did 42 winners cover 156 stop-outs?",
     "summary":"Only 17.5% of 240 gold buys reached the target. The buy side gained 72.05R after simulated costs. Including sells reduced the result to 54.20R.",
     "source":"wRkNeyYVGG8",
+    "video":"0UUuqXsUEfE",
     "finding":"Nick’s setup aims for six times the initial risk. On the buy side, 42 trades hit that target, 156 stopped out and 42 exited at entry before costs. Those last 42 still incurred costs. One R is the initial risk on an individual trade.",
     "caption":"Completed simulations by direction",
     "columns":["Direction","Completed","Hit target","Net result"],
