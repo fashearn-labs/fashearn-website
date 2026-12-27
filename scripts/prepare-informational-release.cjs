@@ -774,6 +774,7 @@ if(!process.argv.includes('--gold-live-baseline'))require('./add-gold-live-publi
  const sitemap=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
  const titles=new Set(),descriptions=new Set();
  for(const [route,[topic,summary]] of Object.entries(metadata)){
+  if(route==='/gold-live' && process.argv.includes('--gold-live-baseline'))continue;
   if(!sitemap.includes('<loc>https://fashearn.io'+route+'</loc>'))throw Error('Unknown search route '+route);
   const file=route==='/'?'index.html':route.slice(1)+'.html';
   const title=escape(topic+' | Fashearn Labs'),description=escape(summary);
@@ -791,6 +792,7 @@ if(!process.argv.includes('--gold-live-baseline'))require('./add-gold-live-publi
 // Social previews are metadata only.
 for(const [route,file,art,alt] of [
  ['/', 'index.html','gold-research','Fashearn Labs — Gold Research. Real Evidence. Heart beside gold bars and an illustrative candlestick chart.'],
+ ...process.argv.includes('--gold-live-baseline') ? [] : [['/gold-live','gold-live.html','gold-live','Gold Live XAU/USD. Heart beside an illustrative candlestick chart breaking above the Asian range.']],
  ['/tested-strategies','tested-strategies.html','tested-strategies','Gold strategies. Do they work? Heart beside a magnifying glass over an illustrative candlestick chart.']
 ]){
  const image='assets/images/'+art+'-social.jpg';
