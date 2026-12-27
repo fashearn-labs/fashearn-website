@@ -809,3 +809,36 @@ for(const [route,file,art,alt] of [
  ].filter(([key])=>!page.includes('="'+key+'"')).map(([key,value])=>'<meta '+(key.startsWith('og:')?'property':'name')+'="'+key+'" content="'+escape(value)+'">').join('\n');
  write(file,page.replace('</head>',()=>tags+'\n</head>'));
 }
+
+// Reuse the approved artwork as a decorative portrait. Reserve space before loading.
+write('assets/images/heart.webp',fs.readFileSync(path.join(repo,'assets/images/heart.webp')));
+const heartStyle=`<style>
+.fl-heart{display:block;flex:none;width:var(--portrait);height:var(--portrait);border-radius:50%;background:#09191e;overflow:hidden;box-shadow:0 0 0 1px #e8bc6a99,0 0 0 5px #69e5c009,0 8px 28px #0003}
+.fl-heart img{display:block!important;width:281%!important;height:auto!important;max-width:none!important;transform:translate(-65%, -6%)}
+.heart-studio{--portrait:clamp(116px,13vw,184px);float:left;margin:6px 36px 16px 0}
+#studio-details .studio-intro{display:flow-root}
+#studio-details .note{clear:left}
+.heart-software{--portrait:clamp(94px,11vw,148px);float:right;margin:0 4% 12px 24px}
+.heart-research{--portrait:90px;margin:4px}
+@media(min-width:851px){.fl-brand-band>a.outline{white-space:nowrap;flex-shrink:0}}
+@media(max-width:850px){
+.heart-studio,.heart-software,.heart-research{--portrait:60px;margin:2px 16px 12px 2px}
+.heart-software{margin:0 2px 12px 12px}
+#studio-details .studio-intro{display:block}
+#studio-details .studio-tagline{clear:left}
+}
+@media(max-width:550px){
+.heart-studio,.heart-software,.heart-research{--portrait:44px}
+#studio-details .studio-intro,.page-intro:has(.heart-software) h1{clear:both}
+}
+</style>`;
+for(const [file,slot,kind] of [
+ ['strategy-studio.html','<section class="section" id="studio-details">','studio'],
+ ['software.html','<section class="page-intro">','software'],
+ ['index.html','<section class="fl-brand-band">','research']
+]){
+ const page=fs.readFileSync(path.join(out,file),'utf8');
+ if(!page.includes(slot))throw Error('Missing portrait placement in '+file);
+ const portrait='<span class="fl-heart heart-'+kind+'" aria-hidden="true"><img src="/assets/images/heart.webp" alt="" decoding="async"'+(kind==='research'?' loading="lazy"':'')+'></span>';
+ write(file,page.replace('</head>',heartStyle+'</head>').replace(slot,slot+portrait));
+}
