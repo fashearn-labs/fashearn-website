@@ -1,0 +1,57 @@
+[
+  {
+    "id":"sweep","slug":"gold-sweep-transparent-fx","category":"Transparent FX Academy · New York sweep",
+    "title":"How did 42 winners cover 156 stop-outs?",
+    "summary":"Only 17.5% of 240 gold buys reached the target. The buy side gained 72.05R after simulated costs. Including sells reduced the result to 54.20R.",
+    "source":"wRkNeyYVGG8",
+    "finding":"Nick’s setup aims for six times the initial risk. On the buy side, 42 trades hit that target, 156 stopped out and 42 exited at entry before costs. Those last 42 still incurred costs. One R is the initial risk on an individual trade.",
+    "caption":"Completed simulations by direction",
+    "columns":["Direction","Completed","Hit target","Net result"],
+    "rows":[["Buys","240","42","+72.05R"],["Sells","149","16","−17.85R"],["Combined","389","58","+54.20R"]],
+    "method":"We used Pepperstone gold minute prices from 2022 through 11 December 2026. Our proxy compares the prior 1:30 pm New York price with its 20-day exponential moving average. We marked the 7:00–8:30 am range and tested the first qualifying 15-minute sweep back inside. Confirmation could occur on the sweep or either of the next two candles. We allowed the next candle to trigger entry, moved the stop to entry at 2R and targeted 6R.",
+    "question":"Was buying gold enough?",
+    "answer":"We matched each buy to other qualifying bullish days in the same quarter at the same New York minute, holding stop distance and exit rules fixed. Sweep buys averaged +0.300R after costs against +0.045R for the comparison, which did not require a sweep. The buy strategy lost money in the 2022 and 2023 samples and gained in 2024, 2025 and 2026.",
+    "limits":"Our interpretation uses a $0.50 per ounce round-trip cost and excludes 16 unresolved entries (10 buys and 6 sells). Counting each unresolved entry as a full loss plus costs would reduce the combined result to about +36.81R. Positions could overlap. Summed R is not a portfolio return. Comparison days could repeat and we selected the buy side after seeing results. Fresh data is needed."
+  },
+  {
+    "id":"brad","slug":"brad-goh-gold-supply-demand","category":"Brad Goh · The Trading Geek",
+    "title":"Does waiting for the candle close change the result?",
+    "summary":"We tested a rule-based version of Brad Goh’s supply and demand setup. The small gain on developing 15-minute candles in 2025 disappeared in 2026.",
+    "source":"AY7fWmE1CBk",
+    "finding":"A trader can see a moving-average confirmation during a candle that disappears by the close. We tested the developing candle and completed candle separately. The choice mattered, but neither 15-minute version showed a dependable advantage.",
+    "caption":"Average net R per resolved trade, with sample sizes",
+    "columns":["Confirmation","2025","2026 to 11 Dec"],
+    "rows":[["Developing 15 min","+0.056R (17)","−0.188R (13)"],["Closed 15 min","−0.007R (14)","−0.192R (11)"],["Developing 1 hour","+0.028R (13)","+0.134R (9)"]],
+    "method":"We examined 1,576,115 one-minute gold candles from July 2022 through 11 December 2026. We defined supply and demand zone retests, momentum and exponential moving average confirmation mechanically. The table uses a fixed 2R target and $0.50 per ounce in assumed round-trip costs. R measures initial risk.",
+    "question":"Is the hourly result convincing?",
+    "answer":"Only nine hourly setups resolved in the 2026 holdout. A few different outcomes could change the average substantially. Our separate dollar comparison used a reconstructed index. We could not verify an equivalent historical clock for the Asian session comparison.",
+    "limits":"These are our rules for testing a discretionary idea. They cannot establish the presenter’s own results or validate a daily income claim. Unresolved trades are excluded from the table."
+  },
+  {
+    "id":"clock","slug":"gold-market-clock","category":"Gold Market Clock · Intraday activity",
+    "title":"When does gold really move?",
+    "summary":"Across 19,295 hourly observations, the three largest median ranges fell between 1 and 4 pm UK time in both periods. Activity and direction told different stories.",
+    "finding":"The median 2–3 pm range rose from $10.31 in 2022–2025 to $28.52 in the 2026 sample. A fixed dollar threshold would describe very different conditions in those two periods.",
+    "caption":"How often was the following hour unusually active?",
+    "columns":["Previous hour","Observations","Frequency"],
+    "rows":[["Quiet","492 of 2,610","18.9%"],["Active","1,552 of 3,413","45.5%"]],
+    "method":"We measured hourly high minus low across 1,135 eligible Pepperstone gold days from July 2022 to December 2026, midnight to 5 pm on an assumed UK clock. We compared each hour with the median for that hour over the previous 20 eligible days. Quiet means below 0.75 times that median and unusually active means above 1.25 times.",
+    "question":"Did the next hour keep moving the same way?",
+    "answer":"Only 5,464 of 11,138 comparisons with a nonzero initial move continued in the same direction (49.1%). An active hour gave more information about the size of the next range than its direction in this sample.",
+    "limits":"The broker-to-UK time mapping was assumed. Hours outside the study window were not tested. These are related historical observations, not independent trades or trading returns."
+  },
+  {
+    "id":"adr","slug":"gold-average-daily-range","category":"Average daily range · London noon",
+    "title":"Has gold finished moving once it reaches its average range?",
+    "summary":"In 2026, 13 of 31 qualifying mornings that had reached the daily average by noon still added at least a quarter of that average by 5 pm.",
+    "schedule":"Documentary scheduled for 31 December 2026",
+    "finding":"A daily high-to-low range can stay unchanged while the price moves sharply. For example, a $30 rebound entirely inside a $40 morning range adds nothing to the day’s range.",
+    "caption":"Days adding at least 25% of the average range after noon",
+    "columns":["Range at noon","2022–2025","2026 to 11 Dec"],
+    "rows":[["Below average","About 50%","About 37%"],["At or above average","About 41%","13 of 31 (41.9%)"]],
+    "method":"We examined 1,055 eligible Pepperstone gold days from July 2022 through 11 December 2026. We averaged the high-to-low ranges of the previous 20 trading sessions and compared the range at London noon with the range at 5 pm. Either a new high or a new low could extend it.",
+    "question":"Was the morning low a reliable guide?",
+    "answer":"When gold was near its morning low at noon, it finished below the noon price by 5 pm on 19 of 50 occasions in 2025 and 38 of 55 in 2026. A single year would have given a very different impression.",
+    "limits":"The ordering reversed between periods and only 31 mornings reached the average in the 2026 sample. The study measured range expansion and price direction. It did not simulate entries, costs or profit."
+  }
+]

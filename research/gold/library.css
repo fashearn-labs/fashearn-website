@@ -1,0 +1,25 @@
+.gl-studies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:22px 0 52px}
+.gl-study,.gl-lead{min-width:0;border:1px solid #33505b;background:#11212c;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.gl-study>div{padding:22px;display:flex;flex-direction:column;align-items:start;flex:1}
+.gl-study:first-child,.gl-lead{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.08fr;align-items:center;background:linear-gradient(125deg,#102831,#13232d 55%,#292419);padding:26px;gap:28px;border-color:#82683e}
+.gl-study:first-child>div{padding:0}
+.gl-study img,.gl-lead img{display:block;width:100%;height:auto}
+.gl-study:first-child img,.gl-lead img{border-radius:9px}
+.gl-label{color:#8eebcb;font-weight:700;font-size:.82rem;letter-spacing:.055em;text-transform:uppercase}
+.gl-study:first-child .gl-label,.gl-lead .gl-label{color:#ffcf75}
+.research-case .gl-study h3{font-size:1.28rem;line-height:1.23;margin:14px 0 6px}
+.research-case .gl-study h3 a{color:#f7fafb}
+.research-case .gl-study h3 a:hover{text-decoration:underline}
+.research-case .gl-study:first-child h3,.research-case .gl-lead h1{font-size:clamp(1.6rem,3vw,2.5rem);line-height:1.12;margin:16px 0}
+.gl-study p,.gl-report p{line-height:1.58;color:#c6d6df}
+.research-case .gl-study .rc-actions{margin-top:auto;padding-top:12px}
+.gl-report .gl-lead{margin:24px 0 32px}
+.gl-report h2{margin:32px 0 8px}
+.gl-report>p{max-width:82ch}
+.gl-report caption{text-align:left;padding:15px;color:#ffcf75;font-weight:700}
+.gl-report .rc-table table{width:100%;min-width:0}
+.gl-report .rc-table th,.gl-report .rc-table td{text-align:right;white-space:normal}
+.gl-report .rc-table th:first-child{text-align:left}
+.gl-report .rc-actions{margin:18px 0}
+@media(max-width:900px){.gl-studies{grid-template-columns:1fr}.gl-study,.gl-study:first-child,.gl-lead{display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:16px;padding:16px}.gl-study>div{padding:0}}
+@media(max-width:680px){.gl-study,.gl-study:first-child,.gl-lead{grid-template-columns:1fr}.gl-report .rc-table :is(td,th){font-size:.81rem;padding:9px 4px;overflow-wrap:anywhere}.gl-lead>div{min-width:0}.gl-report .rc-actions a{white-space:normal}}

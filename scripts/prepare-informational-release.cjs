@@ -730,6 +730,7 @@ require('./add-false-breakouts.cjs')({fs,path,repo,out,write,researchPage,escape
 require('./add-asian-range.cjs')({fs,path,repo,out,write,researchPage,escape});
 
 // Shared trading website layout — review only.
+require('./add-research-library.cjs')({fs,path,repo,out,write,researchPage,escape});
 require('./add-shared-polish.cjs')({fs,path,out,write});
 
 // Gold Live: approved integrated research workspace; isolated baseline available for release comparison.
