@@ -19,6 +19,7 @@
     "title":"Does waiting for the candle close change the result?",
     "summary":"We tested a rule-based version of Brad Goh’s supply and demand setup. The small gain on developing 15-minute candles in 2025 disappeared in 2026.",
     "source":"AY7fWmE1CBk",
+    "video":"S6Vl0q4nTCA",
     "finding":"A trader can see a moving-average confirmation during a candle that disappears by the close. We tested the developing candle and completed candle separately. The choice mattered, but neither 15-minute version showed a dependable advantage.",
     "caption":"Average net R per resolved trade, with sample sizes",
     "columns":["Confirmation","2025","2026 to 11 Dec"],
