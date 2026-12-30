@@ -87,7 +87,7 @@ button.ctrl[data-layer=london][aria-pressed=true]{color:#78ead6;border-color:#78
 <div class="workspace">
 <section class="panel chart-panel" id="chartpanel">
 <div class="chart-head">
-<div class="title-row"><span class="symbol">Au</span><div><h2>Gold price chart</h2><small>Completed M5 provider candles · 15m/1h aggregated · UTC</small></div></div>
+<div class="title-row"><span class="symbol">Au</span><div><h2>Gold price chart</h2><small>Completed candles · 15m from M5 · UTC</small></div></div>
 <div class="controls" aria-label="Timeframe and chart levels"><button class="ctrl time" data-tf="1" aria-pressed="true">5m</button><button class="ctrl time" data-tf="3" aria-pressed="false">15m</button><button class="ctrl time" data-tf="12" aria-pressed="false">1h</button><button class="ctrl" data-layer="pdc" aria-pressed="true">Prev close</button><button class="ctrl" data-layer="asia" aria-pressed="true">Asian range</button><button class="ctrl" data-layer="prior" aria-pressed="false">Prev UTC high/low</button><button class="ctrl" data-layer="london" aria-pressed="false">London 08–09 UK</button><button class="ctrl" data-layer="ema" aria-pressed="false">EMA20</button><button class="ctrl" id="full" aria-label="Full screen chart">Full screen</button></div>
 </div>
 <div class="chart-meta"><div class="ohlc" id="ohlc" aria-live="polite"></div><span class="illustrative" id="chartState">NOT CONNECTED</span></div>
@@ -222,16 +222,6 @@ function render(s,warnings=[]){
  expiry=setTimeout(()=>reset('Last completed gold candle has aged beyond 10 minutes. Current values withheld until a new valid snapshot arrives.','STALE · WITHHELD','Stale'),Math.max(0,asof+FRESH-Date.now()+1));
  draw();
 }
-let historyLimit=960;
-async function goldHistory(){
- try{return await getBars('XAUUSD','5m',historyLimit,M5);}
- catch(err){
-  // Only fall back for a rejected request size, never on rate limits or invalid candles.
-  if(historyLimit===288||!/^HTTP (400|413|422)$/.test(err.message)||Date.now()<blockedUntil)throw err;
-  historyLimit=288;
-  return getBars('XAUUSD','5m',historyLimit,M5);
- }
-}
 async function getBars(symbol,interval,limit,step){
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),11000);
  try{
@@ -281,12 +271,16 @@ async function connect(){
  }else reset('Requesting Biquote candles…','CONNECTING','Connecting');
  let ok=false,stale=false;
  try{
- const results=await Promise.allSettled([goldHistory(),getBars('XAUUSD','1d',60,DAY),getBars('DXY','1h',12,H1)]);
+ const results=await Promise.allSettled([getBars('XAUUSD','5m',288,M5),getBars('XAUUSD','1d',60,DAY),getBars('DXY','1h',12,H1),getBars('XAUUSD','1h',120,H1)]);
  if(results[0].status!=='fulfilled')throw Error('Gold M5 unavailable: '+results[0].reason.message);
  const gold=results[0].value, daily=results[1].status==='fulfilled'?results[1].value:[], dxy=results[2].status==='fulfilled'?results[2].value:[];
  const now=Date.now(), state=context(gold,daily,dxy,now);
  if(!state){stale=true;throw Error('No gold M5 candle closed within the past 10 minutes; market may be closed or feed interrupted.');}
  if(snapshot&&state.asof<snapshot.asof)throw Error('Provider returned an older snapshot; refresh rejected.');
+ const hourly=results[3].status==='fulfilled'?results[3].value.filter(b=>b.t+H1<=state.asof):[];
+ const fallback=aggregate(gold,12);
+ // Never splice together bars from two different resolutions.
+ state.hourly=hourly.length && (!fallback.length||hourly.at(-1).t>=fallback.at(-1).t)&&!hourly.at(-1).backfilled?aggregate(hourly,1,H1):null;
  let revised=false;
  if(snapshot){
    const oldByTime=new Map(m5.map(b=>[b.t,b]));
@@ -313,12 +307,12 @@ $('autoToggle').addEventListener('click',()=>{
  if(autoEnabled){autoEnabled=false;cancelAutoTimer();nextDue=null;updateAuto();}
  else{autoEnabled=true;updateAuto();schedule(Date.now());}
 });
-function aggregate(source,n){
- const step=n*M5;const groups=new Map();
+function aggregate(source,n,base=M5){
+ const step=n*base;const groups=new Map();
  for(const b of source){const t=Math.floor(b.t/step)*step;if(!groups.has(t))groups.set(t,[]);groups.get(t).push(b);}
  let out=[],run=[],ema=null;
  for(const [t,list] of groups){
-  if(list.length!==n||list.some((b,i)=>b.t!==t+i*M5))continue;
+  if(list.length!==n||list.some((b,i)=>b.t!==t+i*base))continue;
   const b={t,o:list[0].o,h:Math.max(...list.map(x=>x.h)),l:Math.min(...list.map(x=>x.l)),c:list.at(-1).c,backfilled:list.some(x=>x.backfilled),ema:null};
   if(out.length&&t!==out.at(-1).t+step){run=[];ema=null;}
   if(b.backfilled){run=[];ema=null;}else{run.push(b.c);if(run.length===20)ema=run.reduce((a,v)=>a+v,0)/20;else if(ema!==null)ema=b.c*(2/21)+ema*(19/21);}
@@ -331,8 +325,9 @@ function line(x1,y1,x2,y2,color,dash=[],width=1){ctx.save();ctx.strokeStyle=colo
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=window.devicePixelRatio||1;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
  ctx.fillStyle='#111f29';ctx.fillRect(0,0,w,h);
- const all=aggregate(m5,tf),count=tf===1?(w<550?72:118):tf===3?(w<550?40:56):(w<550?36:64);bars=all.slice(-count);
+ const all=(tf===12&&snapshot?.hourly)||aggregate(m5,tf),count=tf===1?(w<550?72:118):tf===3?(w<550?40:56):(w<550?36:64);bars=all.slice(-count);
  const lastBar=bars.at(-1),notes=[],levels=[];
+ if(snapshot&&tf===12)notes.push((snapshot.hourly?'Provider H1':'H1 from M5')+(lastBar?' · last close '+stamp(lastBar.t+H1):''));
  if(snapshot&&layers.ema){
   const delayed=!lastBar||lastBar.t+tf*M5<Math.floor(snapshot.asof/(tf*M5))*tf*M5;
   notes.push(delayed?'EMA20 · latest interval incomplete':valid(lastBar.ema)?'EMA20 · '+fmt(lastBar.ema):'EMA20 · '+lastBar.streak+'/20 consecutive bars · gaps restart the count');
