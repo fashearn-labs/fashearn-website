@@ -63,6 +63,7 @@ footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);paddin
 @media(max-width:790px){main{padding:14px 12px 24px}header{padding:12px 14px}nav{gap:11px}.workspace,.lower{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.pagehead{align-items:flex-start;gap:10px}.pagehead h1{font-size:30px}.mode{font-size:11px;padding:8px}.side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.side>.section-title,.side-note{grid-column:1/-1}.chart-shell{min-height:350px}.preview{align-items:flex-start;flex-direction:column;gap:4px}}
 @media(max-width:450px){.metric{padding:11px}.metric strong{font-size:22px}.metric small{font-size:11px}.pagehead{flex-direction:column}.side{grid-template-columns:1fr}.chart-head{padding:10px}.chart-meta{padding:8px 10px}.controls{gap:4px}.ctrl{padding:6px 8px!important}.chart-shell{min-height:320px}.pctrow{grid-template-columns:70px minmax(40px,1fr) 107px;font-size:11px;gap:7px}.chart-foot{padding:10px}.evidence,.data-card{padding:13px}.preview{font-size:12px}}
 .connect{background:#184f40!important;border-color:#5fbb9d!important;color:#ddfff1!important;padding:10px 14px!important}.connect:disabled{opacity:.6;cursor:wait}.evidence-highlight{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#192b34;border:1px solid var(--line);border-radius:8px;margin:10px 0}.evidence-highlight strong{font-size:26px;color:var(--gold);white-space:nowrap}.evidence-highlight span{font-size:12px;color:#c8d5db}.controls button:disabled{opacity:.5;cursor:default}button.ctrl[data-layer=prior][aria-pressed=true]{color:#ffb593;border-color:#ffb593}
+button.ctrl[data-layer=ny][aria-pressed=true]{color:#ddafff;border-color:#ddafff}
 button.ctrl[data-layer=london][aria-pressed=true]{color:#78ead6;border-color:#78ead6}
 #levelInfo{color:#cfdeeb;font-size:13px;line-height:1.5;padding:8px 15px;background:#122531}
 </style>
@@ -88,11 +89,11 @@ button.ctrl[data-layer=london][aria-pressed=true]{color:#78ead6;border-color:#78
 <section class="panel chart-panel" id="chartpanel">
 <div class="chart-head">
 <div class="title-row"><span class="symbol">Au</span><div><h2>Gold price chart</h2><small>Completed candles · 15m from M5 · UTC</small></div></div>
-<div class="controls" aria-label="Timeframe and chart levels"><button class="ctrl time" data-tf="1" aria-pressed="true">5m</button><button class="ctrl time" data-tf="3" aria-pressed="false">15m</button><button class="ctrl time" data-tf="12" aria-pressed="false">1h</button><button class="ctrl" data-layer="pdc" aria-pressed="true">Prev close</button><button class="ctrl" data-layer="asia" aria-pressed="true">Asian range</button><button class="ctrl" data-layer="prior" aria-pressed="false">Prev UTC high/low</button><button class="ctrl" data-layer="london" aria-pressed="false">London 08–09 UK</button><button class="ctrl" data-layer="ema" aria-pressed="false">EMA20</button><button class="ctrl" id="full" aria-label="Full screen chart">Full screen</button></div>
+<div class="controls" aria-label="Timeframe and chart levels"><button class="ctrl time" data-tf="1" aria-pressed="true">5m</button><button class="ctrl time" data-tf="3" aria-pressed="false">15m</button><button class="ctrl time" data-tf="12" aria-pressed="false">1h</button><button class="ctrl" data-layer="pdc" aria-pressed="true">Prev close</button><button class="ctrl" data-layer="asia" aria-pressed="true">Asian range</button><button class="ctrl" data-layer="prior" aria-pressed="false">Prev UTC high/low</button><button class="ctrl" data-layer="london" aria-pressed="false">London 08–09 UK</button><button class="ctrl" data-layer="ny" aria-pressed="false">New York 08–09 ET</button><button class="ctrl" data-layer="ema" aria-pressed="false">EMA20</button><button class="ctrl" id="full" aria-label="Full screen chart">Full screen</button></div>
 </div>
 <div class="chart-meta"><div class="ohlc" id="ohlc" aria-live="polite"></div><span class="illustrative" id="chartState">NOT CONNECTED</span></div>
 <div class="chart-shell"><canvas id="chart" aria-label="Indicative provider candlestick chart; no simulated data">Your browser does not support canvas.</canvas></div>
-<div id="levelInfo" role="status" hidden></div><div class="chart-foot"><div class="legend"><span><i class="swatch"></i> Previous UTC close</span><span><i class="swatch asia"></i> Asia range high / low</span><span><i class="swatch ema"></i> EMA20 (20 contiguous bars)</span><span>Grey: backfilled · dashed amber vertical: time gap</span></div><div class="source">Market data by Biquote · indicative · not tradable</div></div>
+<div id="levelInfo" role="status" hidden></div><div class="chart-foot"><div class="legend"><span><i class="swatch"></i> Previous UTC close</span><span><i class="swatch asia"></i> Asia range high / low</span><span><i class="swatch ema"></i> EMA20 · 20 completed bars · skips exact NY 17:00–18:00 and Fri–Sun break patterns</span><span>Grey: backfilled · dashed amber vertical: time gap</span></div><div class="source">Market data by Biquote · indicative · not tradable</div></div>
 </section>
 <aside class="panel side" aria-label="Market context">
 <div class="section-title"><div><h2>Market context</h2><p>Completed-bar observations, not trade signals.</p></div></div>
@@ -142,7 +143,23 @@ function exact(rows,start,end,step,strict=true){
  return selected;
 }
 function median(nums){let a=[...nums].sort((a,b)=>a-b);return (a[(a.length-1)>>1]+a[a.length>>1])/2;}
-// The London morning is always after the UK clock change, including transition Sundays.
+// Reference windows use local civil time, independently of the chart's UTC day.
+const nyClock=new Intl.DateTimeFormat('en-GB',{timeZone:'America/New_York',hour:'2-digit',hourCycle:'h23'});
+function newYorkRange(source,today,asof){
+ const noon=today+12*H1;
+ const start=noon+(8-Number(nyClock.format(noon)))*H1;
+ if(asof<start+H1)return null;
+ const complete=exact(source,start,start+H1,M5);
+ return complete?extrema(complete):null;
+}
+// Clock pattern only, never a claim about why a provider stopped quoting.
+// Both boundary bars must be present. Do not insert or interpolate prices.
+function breakPattern(start,end){
+ if(start%H1||end%H1||end<=start||end-start>50*H1)return false;
+ const wd=new Date(start).getUTCDay();
+ if(wd<1||wd>5||nyClock.format(start)!=='17'||nyClock.format(end)!=='18')return false;
+ return wd===5?[48,49,50].includes((end-start)/H1):end-start===H1;
+}
 function londonRange(source,today,asof){
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',hourCycle:'h23'}).format(today+8*H1));
  const start=today+(16-hour)*H1;
@@ -152,20 +169,21 @@ function londonRange(source,today,asof){
 }
 function context(m5,daily,dxy,now){
  const last=m5.at(-1);
- if(!last||now-last.t-M5>FRESH||now-last.t-M5<0)return null;
+ if(!last||last.backfilled||now-last.t-M5>FRESH||now-last.t-M5<0)return null;
  const asof=last.t+M5, today=day(now);
  const rows=exact(m5,today,asof,M5);
  const prev=daily.find(b=>b.t===today-DAY&&!b.backfilled)||null;
- const london=londonRange(m5,today,asof);
+ const london=londonRange(m5,today,asof),ny=newYorkRange(m5,today,asof);
  // Provider bars are descriptive: short Sunday is excluded from typical range.
  const prior=daily.filter(b=>b.t<today&&new Date(b.t).getUTCDay()>=1&&new Date(b.t).getUTCDay()<=5&&!b.backfilled).slice(-20);
  const typical=prior.length===20?median(prior.map(b=>b.h-b.l)):null;
- let session=rows?extrema(rows):null, touch=null, asia=null;
- if(prev&&rows)touch=rows.find(b=>b.l<=prev.c&&b.h>=prev.c)||false;
+ const seen=rows||m5.filter(b=>b.t>=today&&b.t<asof&&!b.backfilled);
+ let session=seen.length?extrema(seen):null, touch=null, asia=null;
+ if(prev)touch=seen.find(b=>b.l<=prev.c&&b.h>=prev.c)||(rows?false:null);
  if(asof>=today+8*H1){
    const window=exact(m5,today,today+8*H1,M5);
-   const after=rows?rows.filter(b=>b.t>=today+8*H1):null;
-   if(window&&after){
+   const after=seen.filter(b=>b.t>=today+8*H1);
+   if(window){
      const {hi,lo}=extrema(window);
      const first=after.find(b=>b.h>hi||b.l<lo);
      const side=first?(first.h>hi&&first.l<lo?'Both sides':first.h>hi?'Upper':'Lower'):null;
@@ -176,11 +194,11 @@ function context(m5,daily,dxy,now){
  const expected=Math.floor(asof/H1)*H1;
  const hrs=exact(dxy,expected-2*H1,expected,H1);
  const dollar=hrs?{direction:hrs[1].c>hrs[0].c?'Higher':hrs[1].c<hrs[0].c?'Lower':'Flat',asof:expected}:null;
- return {last,asof,rows,prev,typical,session,touch,asia,dollar,london};
+ return {last,asof,rows,prev,typical,session,touch,asia,dollar,london,ny};
 }
 let m5=[],snapshot=null,busy=false,blockedUntil=0,expiry=null,tf=1,hover=null,bars=[],geom=null;
 let autoEnabled=false,autoTimer=null,nextDue=null,failures=0,successCount=0,firstAuto=true;
-const layers={pdc:true,asia:true,ema:false,prior:false,london:false};
+const layers={pdc:true,asia:true,ema:false,prior:false,london:false,ny:false};
 const canvas=$('chart'),ctx=canvas.getContext('2d');
 function status(id,text,type=''){const e=$(id);e.textContent=text;e.className='status '+type;}
 function clearReadouts(){
@@ -206,18 +224,20 @@ function render(s,warnings=[]){
   const sunday=new Date(prev.t).getUTCDay()===0;
   $('dist').textContent=money(Math.abs(last.c-prev.c))+' '+(last.c>=prev.c?'above':'below')+(sunday?' · short Sunday bar':' · UTC day');
  }
- if(session){$('range').textContent=money(session.hi-session.lo);$('daily').textContent=money(session.lo)+' – '+money(session.hi);}
+ if(session){$('range').textContent=(rows?'':'≥ ')+money(session.hi-session.lo);$('daily').textContent=(rows?'':'Partial · ')+money(session.lo)+' – '+money(session.hi);}
  if(valid(typical)&&typical>0)$('typical').textContent=money(typical);
- if(touch!==null){status('touchStatus',touch?'Touched':'Not yet touched',touch?'ok':'warn');$('touchText').textContent=touch?'First observed M5 touch: '+stamp(touch.t)+' (bar open). Not an executable fill.':'No touch in covered completed M5 bars today.';}
+ if(touch!==null){status('touchStatus',touch?'Touched':'Not yet touched',touch?'ok':'warn');$('touchText').textContent=touch?(rows?'First observed M5 touch: ':'Touch seen · partial day: ')+stamp(touch.t)+' (bar open). Not an executable fill.':'No touch in covered completed M5 bars today.';}
+ else if(!prev)$('touchText').textContent='No verified previous UTC close.';
  else if(!rows)$('touchText').textContent='Withheld · incomplete or backfilled UTC-day coverage.';
  if(asia){
-  const description=asia.side==='Both sides'?'Both sides breached in first bar · order unknown':asia.first?asia.side+' breach at '+short(asia.first.t)+' UTC (bar open)':'No breach in completed bars';
-  status('asianStatus',asia.first?(asia.returned?'Return observed':'Breached'):'Not breached',asia.first?(asia.returned?'ok':'warn'):'');
-  $('asiaText').textContent=money(asia.lo)+' – '+money(asia.hi)+' · '+description+'. Latest close '+asia.location.toLowerCase()+' range.';
+  const description=asia.side==='Both sides'?'Both sides breached in first bar · order unknown':asia.first?asia.side+' breach at '+short(asia.first.t)+' UTC (bar open)':(rows?'No breach in completed bars':'No breach seen in available bars');
+  status('asianStatus',asia.first?(asia.returned?'Return observed':'Breached'):(rows?'Not breached':'Partial'),asia.first?(asia.returned?'ok':'warn'):'');
+  $('asiaText').textContent=money(asia.lo)+' – '+money(asia.hi)+' · '+(rows?'':'Partial follow-up · ')+description+(last.backfilled?'.':'. Latest close '+asia.location.toLowerCase()+' range.');
  }
- if(session&&valid(typical)&&typical>0){let used=(session.hi-session.lo)/typical*100;status('energyStatus',Math.round(used)+'% used',used>=100?'warn':'');$('energyFill').style.width=Math.min(100,used)+'%';$('energyText').textContent=money(session.hi-session.lo)+' of '+money(typical)+' median prior 20 weekday provider bars. Descriptive only.';}
+ if(!rows&&session)$('energyText').textContent='Range is partial. Percentage withheld.';
+ if(rows&&session&&valid(typical)&&typical>0){let used=(session.hi-session.lo)/typical*100;status('energyStatus',Math.round(used)+'% used',used>=100?'warn':'');$('energyFill').style.width=Math.min(100,used)+'%';$('energyText').textContent=money(session.hi-session.lo)+' of '+money(typical)+' median prior 20 weekday provider bars. Descriptive only.';}
  if(dollar){status('dxyStatus',dollar.direction,'');$('dxyText').textContent='Two consecutive closed H1 bars through '+stamp(dollar.asof)+'. Indicative broker index; no gold prediction.';}
- $('feedMessage').textContent='Private connection passed. Only completed bars are used. '+(warnings.length?'Notes: '+warnings.join('; ')+'. ':'')+(!rows?'Current-day range and touch checks withheld because coverage is incomplete or backfilled.':'');
+ $('feedMessage').textContent='Private connection passed. Only completed bars are used. '+(warnings.length?'Notes: '+warnings.join('; ')+'. ':'')+(!rows?'Partial UTC day. Missing or backfilled bars excluded from range and event checks.':'');
  if(expiry)clearTimeout(expiry);
  expiry=setTimeout(()=>reset('Last completed gold candle has aged beyond 10 minutes. Current values withheld until a new valid snapshot arrives.','STALE · WITHHELD','Stale'),Math.max(0,asof+FRESH-Date.now()+1));
  draw();
@@ -310,13 +330,17 @@ $('autoToggle').addEventListener('click',()=>{
 function aggregate(source,n,base=M5){
  const step=n*base;const groups=new Map();
  for(const b of source){const t=Math.floor(b.t/step)*step;if(!groups.has(t))groups.set(t,[]);groups.get(t).push(b);}
- let out=[],run=[],ema=null;
+ let out=[],run=[],ema=null,skipped=false;
  for(const [t,list] of groups){
   if(list.length!==n||list.some((b,i)=>b.t!==t+i*base))continue;
   const b={t,o:list[0].o,h:Math.max(...list.map(x=>x.h)),l:Math.min(...list.map(x=>x.l)),c:list.at(-1).c,backfilled:list.some(x=>x.backfilled),ema:null};
-  if(out.length&&t!==out.at(-1).t+step){run=[];ema=null;}
-  if(b.backfilled){run=[];ema=null;}else{run.push(b.c);if(run.length===20)ema=run.reduce((a,v)=>a+v,0)/20;else if(ema!==null)ema=b.c*(2/21)+ema*(19/21);}
-  b.ema=ema;b.streak=run.length;out.push(b);
+  if(out.length&&t!==out.at(-1).t+step){
+   const end=out.at(-1).t+step;
+   if(run.length&&breakPattern(end,t)&&!source.some(row=>row.t>=end&&row.t<t))skipped=true;
+   else{run=[];ema=null;skipped=false;}
+  }
+  if(b.backfilled){run=[];ema=null;skipped=false;}else{run.push(b.c);if(run.length===20)ema=run.reduce((a,v)=>a+v,0)/20;else if(ema!==null)ema=b.c*(2/21)+ema*(19/21);}
+  b.skipped=skipped;b.ema=ema;b.streak=run.length;out.push(b);
  }
  return out;
 }
@@ -330,7 +354,8 @@ function draw(){
  if(snapshot&&tf===12)notes.push((snapshot.hourly?'Provider H1':'H1 from M5')+(lastBar?' · last close '+stamp(lastBar.t+H1):''));
  if(snapshot&&layers.ema){
   const delayed=!lastBar||lastBar.t+tf*M5<Math.floor(snapshot.asof/(tf*M5))*tf*M5;
-  notes.push(delayed?'EMA20 · latest interval incomplete':valid(lastBar.ema)?'EMA20 · '+fmt(lastBar.ema):'EMA20 · '+lastBar.streak+'/20 consecutive bars · gaps restart the count');
+  notes.push(delayed?'EMA20 · latest interval incomplete':valid(lastBar.ema)?'EMA20 · '+fmt(lastBar.ema):'EMA20 · '+lastBar.streak+'/20 bars · waiting for more data');
+  if(lastBar?.skipped)notes.push('NY break pattern skipped · no prices filled');
  }
  function pair(on,range,label,key,color){
   if(!on||!snapshot)return;
@@ -341,6 +366,8 @@ function draw(){
  pair(layers.prior,snapshot?.prev,'Previous UTC day','P','#ffb593');
  const ld=snapshot?.london;
  pair(layers.london,ld&&{h:ld.hi,l:ld.lo},'London 08:00–09:00 UK','L','#78ead6');
+ const ny=snapshot?.ny;
+ pair(layers.ny,ny&&{h:ny.hi,l:ny.lo},'New York 08:00–09:00 ET','N','#ddafff');
  const info=$('levelInfo'),message=notes.join('   •   ');
  if(info.textContent!==message)info.textContent=message;
  info.hidden=!message;
