@@ -23,7 +23,7 @@ module.exports=({fs,path,repo,out,write,researchPage,escape:e})=>{
     '<h2>What we found</h2><p>'+e(s.finding)+'</p>'+table+'<h2>'+e(s.question)+'</h2><p>'+e(s.answer)+'</p><h2>How we tested it</h2><p>'+e(s.method)+'</p><aside class="rc-callout"><h3>Limits of the evidence</h3><p>'+e(s.limits)+'</p><p class="rc-small">Independent historical research. No affiliation or endorsement. Past results cannot predict future returns.</p></aside><div class="rc-actions"><a class="primary" href="/gold-live">Explore Gold Live</a><a class="outline" href="/tested-strategies/'+next.slug+'">Next study · '+e(next.category.split(' · ')[0])+' →</a></div></article>';
   researchPage(file,s.category+' — '+s.title,s.summary,body);
   write(file,withCss(read(file).replace('</head>','<link rel="stylesheet" href="/assets/tested-strategies.css"></head>')));
-  map=map.replace('</urlset>','  <url><loc>https://fashearn.io/'+file+'</loc><lastmod>2026-12-27</lastmod></url>\n</urlset>');
+  map=map.replace('</urlset>','  <url><loc>https://fashearn.io/'+file+'</loc><lastmod>'+(s.updated||'2026-12-27')+'</lastmod></url>\n</urlset>');
   return '<article class="gl-study">'+pic+'<div>'+label+'<h3><a href="/'+file+'">'+e(s.title)+'</a></h3><p>'+e(s.summary)+'</p>'+release+'<div class="rc-actions"><a class="primary" href="/'+file+'">Read the study →</a>'+watch+'</div></div></article>';
  });
  const mark='<h2>Research library</h2>';
@@ -34,5 +34,5 @@ module.exports=({fs,path,repo,out,write,researchPage,escape:e})=>{
   .replace('<link rel="stylesheet" href="/assets/tested-strategies-library-v2.css">','');
  write(lib,withCss(html));
  write(css,fs.readFileSync(path.join(root,'library.css')));
- write('sitemap.xml',map.replace(/(tested-strategies\.html<\/loc><lastmod>)[^<]+/,'$12026-12-27'));
+ write('sitemap.xml',map.replace(/(tested-strategies\.html<\/loc><lastmod>)[^<]+/,'$12026-12-30'));
 };

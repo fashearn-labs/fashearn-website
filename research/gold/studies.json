@@ -1,6 +1,153 @@
 [
   {
+    "id": "pivot",
+    "updated": "2026-12-30",
+    "slug": "gold-pivot-transparent-fx",
+    "category": "Transparent FX Academy · Gold pivots",
+    "title": "526 buys and zero sells. What happened when we tested both?",
+    "summary": "In our reconstruction, 436 buys gained 66.81R and 329 sells lost 21.38R. Just 14 buys reached the full target.",
+    "finding": "The report shown in the tutorial contains 526 buys. Our independent sample uses different dates and data. Of our 220 profitable buys, 206 were still open at the time exit and finished in profit.",
+    "caption": "How the 436 simulated buys ended",
+    "columns": [
+      "Exit",
+      "Trades",
+      "Profitable"
+    ],
+    "rows": [
+      [
+        "3R target",
+        "14",
+        "14"
+      ],
+      [
+        "Stop",
+        "123",
+        "0"
+      ],
+      [
+        "Noon in New York",
+        "299",
+        "206"
+      ]
+    ],
+    "method": "We reconstructed the 15-minute pivot and nine-day moving average setup on Pepperstone gold data from July 2022 through 11 December 2026. We tested buys and sells separately with a $0.50 per ounce round-trip cost allowance. One R measures initial trade risk.",
+    "question": "Did the target explain the result?",
+    "answer": "Most winners came from the time exit. If you change the closing time, you change the strategy being tested. More than half of the buy profit came from 2025.",
+    "limits": "These are historical simulations. They cannot verify the presenter’s account or establish future profitability.",
+    "source": "PS5WdcpBo5U",
+    "video": "TAhQDAPS6qs"
+  },
+  {
+    "id": "rayner",
+    "updated": "2026-12-30",
+    "slug": "rayner-teo-gold-pullback",
+    "category": "Rayner Teo · Pullbacks",
+    "title": "How did 59 winners hide a losing period?",
+    "summary": "Our gold pullback model won 59 of 85 trades. Its first 52 trades lost 5.26R. The next 33 gained 12.42R.",
+    "finding": "The extended test earned 7.17 times the initial unit of risk in total. The period results below were rounded separately.",
+    "caption": "Simulated returns before overnight financing",
+    "columns": [
+      "In time order",
+      "Trades",
+      "Result"
+    ],
+    "rows": [
+      [
+        "Earlier",
+        "52",
+        "−5.26R"
+      ],
+      [
+        "Later",
+        "33",
+        "+12.42R"
+      ],
+      [
+        "Full sample",
+        "85",
+        "+7.17R"
+      ]
+    ],
+    "method": "We defined a zone around the 50-day exponential moving average using volatility and waited for four-hour confirmation. Pepperstone history runs from June 2017 through 27 December 2026. We allowed $0.50 per ounce for round-trip costs.",
+    "question": "Why consider a sell after four rising candles?",
+    "answer": "In the September 2026 walkthrough, gold rose $111.33 across four candles. A rally can still be a pullback within a longer decline. Check the daily trend first, then look for the four-hour confirmation. Our two selected examples returned −1.00R and +3.22R.",
+    "limits": "The examples illustrate the rules. They do not measure typical returns. Financing could materially change a 36-day trade. These results describe our interpretation only.",
+    "schedule": "Investigation · 2 January 2027 · Chart walkthrough · 5 January 2027"
+  },
+  {
+    "id": "ema",
+    "updated": "2026-12-30",
+    "slug": "tradertv-gold-ema",
+    "category": "TraderTV Live · 9 and 20 EMA",
+    "title": "What did five trades contribute to 669 gold trades?",
+    "summary": "Five trades accounted for 97.53% of the net profit in our two-hour 2026 simulation. The other 664 made $15.34 together.",
+    "finding": "The holding period changed the outcome even with the same entry opportunities. All amounts below use one ounce per trade and include historical spreads.",
+    "caption": "Same 669 entries in 2026",
+    "columns": [
+      "Time limit",
+      "Net result",
+      "Five largest winners"
+    ],
+    "rows": [
+      [
+        "1 hour",
+        "+$414.76",
+        "+$469.08"
+      ],
+      [
+        "2 hours",
+        "+$620.74",
+        "+$605.40"
+      ],
+      [
+        "4 hours",
+        "+$481.76",
+        "+$590.42"
+      ]
+    ],
+    "method": "We studied five-minute Pepperstone gold data from 2018 through 24 December 2026. We looked for a pullback between aligned averages and a close back beyond the faster average. The comparison uses a swing stop, trailing exit and entries at least four hours apart with a complete four-hour window.",
+    "question": "Should we discard the largest wins?",
+    "answer": "No. They belong in the result. Removing them shows how sensitive the total is to missing a small number of opportunities.",
+    "limits": "This is an exploratory comparison. Requiring a complete window changes the sample. There is no extra commission or slippage allowance. These are our own rules.",
+    "source": "JQkAYdxJjCg",
+    "schedule": "Documentary · 7 January 2027"
+  },
+  {
+    "id": "jayway",
+    "updated": "2026-12-30",
+    "slug": "jayway-asian-session-gold",
+    "category": "Jayway · Asian session",
+    "title": "How can the same 250 gold trades produce opposite results?",
+    "summary": "One ounce per trade earned $76.93. Equal initial risk lost 15.07R. The entries, exits and historical spreads were identical.",
+    "finding": "A wider stop puts more money at risk when the number of ounces stays fixed. Equal-risk sizing reduces the quantity on those trades. The results use different units. One R is the initial risk on each trade.",
+    "caption": "Three-minute rejection with a prior session target",
+    "columns": [
+      "Cost assumption",
+      "Trades",
+      "Equal-risk result"
+    ],
+    "rows": [
+      [
+        "Historical spreads",
+        "69",
+        "+2.29R"
+      ],
+      [
+        "Extra $0.10 per ounce per trade",
+        "69",
+        "−1.98R"
+      ]
+    ],
+    "method": "We tested two entry patterns, four candle intervals and three exits on Pepperstone gold minute data from July 2022 through 24 December 2026. The 250-trade comparison used one-minute rejection entries and a 2R target. Removing the five largest winners left −$7.79 at one ounce per trade.",
+    "question": "Did any equal-risk version finish positive?",
+    "answer": "One of 24 did. The table shows that separate 69-trade model. It lost 2.68R in the 2026 portion alone, even before the extra cost.",
+    "limits": "The tests overlap. Our first qualifying setup rule omits discretionary selection, repeat trades and 30-second entries. We cannot infer Jayway’s own results or future returns.",
+    "source": "NC8-iqmSiyw",
+    "schedule": "Documentary · 11 January 2027"
+  },
+  {
     "id":"sweep","slug":"gold-sweep-transparent-fx","category":"Transparent FX Academy · New York sweep",
+    "updated": "2026-12-30",
     "title":"How did 42 winners cover 156 stop-outs?",
     "summary":"Only 17.5% of 240 gold buys reached the target. The buy side gained 72.05R after simulated costs. Including sells reduced the result to 54.20R.",
     "source":"wRkNeyYVGG8",
@@ -16,6 +163,7 @@
   },
   {
     "id":"brad","slug":"brad-goh-gold-supply-demand","category":"Brad Goh · The Trading Geek",
+    "updated": "2026-12-30",
     "title":"Does waiting for the candle close change the result?",
     "summary":"We tested a rule-based version of Brad Goh’s supply and demand setup. The small gain on developing 15-minute candles in 2025 disappeared in 2026.",
     "source":"AY7fWmE1CBk",
@@ -31,6 +179,7 @@
   },
   {
     "id":"clock","slug":"gold-market-clock","category":"Gold Market Clock · Intraday activity",
+    "updated": "2026-12-30",
     "video":"dKIk1WNMnUw",
     "title":"When does gold really move?",
     "summary":"Across 19,295 hourly observations, the three largest median ranges fell between 1 and 4 pm UK time in both periods. Activity and direction told different stories.",
@@ -45,6 +194,7 @@
   },
   {
     "id":"adr","slug":"gold-average-daily-range","category":"Average daily range · London noon",
+    "updated": "2026-12-30",
     "title":"Has gold finished moving once it reaches its average range?",
     "summary":"In 2026, 13 of 31 qualifying mornings that had reached the daily average by noon still added at least a quarter of that average by 5 pm.",
     "video":"pTo08qWORqc",
