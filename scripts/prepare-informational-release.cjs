@@ -842,3 +842,5 @@ for(const [file,slot,kind] of [
  const portrait='<span class="fl-heart heart-'+kind+'" aria-hidden="true"><img src="/assets/images/heart.webp" alt="" decoding="async"'+(kind==='research'?' loading="lazy"':'')+'></span>';
  write(file,page.replace('</head>',heartStyle+'</head>').replace(slot,slot+portrait));
 }
+
+require('./gold-first.cjs')({fs,path,out,write});
